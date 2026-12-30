@@ -85,14 +85,18 @@ I hid 10,747 swaps from it and asked what the cook used.
 
 | | right first time | in the top 3 | in the top 10 |
 | --- | --- | --- | --- |
-| **Andaza** | **22.8%** | **38.2%** | **56.0%** |
+| **Andaza** | **23.4%** | **39.3%** | **57.6%** |
 | looking up the most common swap | 20.1% | 35.4% | 51.6% |
-| Andaza, ignoring the rest of the recipe | 20.3% | 36.4% | 54.0% |
+| Andaza, ignoring the rest of the recipe | 20.7% | 36.8% | 55.1% |
 
-there's rarely one right answer, so 22.8% is better than it sounds. the best published model,
-[GISMo](https://arxiv.org/abs/2302.07960), gets 20.6%, 35.9% and 54.3%. I wouldn't read much into
-that gap. the lookup table also does about two points better in my setup than in theirs, so I'd call
-it level.
+there's rarely one right answer, so 23.4% is better than it sounds. the best published model,
+[GISMo](https://arxiv.org/abs/2302.07960), gets 20.6%, 35.9% and 54.3%. don't read the whole gap as a
+win. the lookup table also does about two points better in my setup than in theirs, so I'd call it
+slightly ahead at best.
+
+what's running is a small model that learned to copy the average of five bigger ones. that, plus a
+look at what people used for ingredients with similar names, got it a third more of the swaps it had
+never seen before (11.5% in the top 10, up from 8.4%). it's still bad at those.
 
 ## the fine print
 
@@ -101,7 +105,8 @@ it level.
 - America's Test Kitchen doesn't allow its search to be read by other sites, and a lot of its
   recipes are for members. search gives you a link to look there instead.
 - the model learned from one large, mostly English-language set of recipes, so it covers Indian and
-  other less represented cooking less well. some ingredients, like paneer, are missing.
+  other less represented cooking less well. it has paneer, but nobody in the data had ever swapped it, so those suggestions are
+  weak. ones it doesn't know at all, like kokum and Vietnamese coriander, only have the published list.
 - where nobody has published a swap, I've added my own and marked it as mine. about 80 of the 392 are
   like that, and a lot of those are herbs from Vietnam and Malaysia.
 - the by eye ratios, most of the rescue fixes and the timeline's guesses are kitchen sense, not from

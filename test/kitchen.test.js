@@ -27,3 +27,8 @@ test('the pantry knows what’s missing', () => {
   assert.deepEqual([...m(['lentils', 'garlic', 'cumin', 'turmeric']).find(d => d.t === 'Dal tadka').miss], ['onion']); assert.notEqual(KT.canon('makrut lime leaves'), 'lime'); assert.notEqual(KT.canon('chicken broth'), 'chicken');
 });
 test('rescue leaves out what you avoid', () => { const r = KT.rescue('salty', { text: 'chicken curry', others: ['cream'] }, ['dairy']); assert.ok(r.list.every(x => !/dairy/.test(x.tags || ''))); assert.equal(r.drop.length, 1); assert.match(KT.rescue('raw', { text: 'roast chicken' }).p.stop, /165°F/); });
+test('the model finds ingredients by the names people use, and admits what it doesn’t know', async () => {
+  const { SM2 } = vm.runInNewContext(src('model-data.js') + '\n' + src('model.js') + '\n;({ SM2 })', { atob, console }); const m = await SM2.load(), as = n => { const i = SM2.find(n); return i == null ? null : m.names[i]; };
+  for (const [n, v] of [['chives', 'fresh_chive'], ['paneer', 'paneer_cheese'], ['Sichuan peppercorns', 'szechuan_peppercorn'], ['makrut lime leaves', 'kaffir_lime_leaf'], ['finely chopped yellow onion', 'yellow_onion'], ['Vietnamese coriander', null], ['water spinach', null]]) assert.equal(as(n), v, n);
+  assert.match(SM2.suggest('mirin', ['soy sauce', 'sake', 'salmon']).list[0].name, /sake|cooking wine/);
+});

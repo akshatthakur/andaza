@@ -1,14 +1,14 @@
 # Packs the trained model into one file for the browser, at 8 bits per number.
 import pickle,numpy as np,base64,json,struct
 from load import L
-nm,D=pickle.load(open('data/prep.pkl','rb')); P,rk,m=pickle.load(open('data/model_2.pkl','rb')); n=len(nm); w2i=vars(L('vocab_ingrs'))['word2idx']
+nm,D=pickle.load(open('data/prep.pkl','rb')); P,rk,m=pickle.load(open('data/model.pkl','rb')); n=len(nm); w2i=vars(L('vocab_ingrs'))['word2idx']
 import collections
 C=collections.Counter((s,t) for _,s,t,_ in D['train']); pr=np.array(sorted((s,t,min(c,255)) for (s,t),c in C.items()))
 def q(M): s=np.abs(M).max(1)/127+1e-12; return np.round(M/s[:,None]).astype(np.int8),s.astype(np.float32)
 parts=[]; meta=[]
 def add(name,a): meta.append([name,str(a.dtype),list(a.shape)]); b=a.tobytes(); b+=b'\0'*((-len(b))%4); parts.append(b)
 for k in('E','T'): a,s=q(np.array(P[k])); add(k+'s',s); add(k,a)
-for k in('bias','cw','A','Cc','K','H1','H2','g'): add(k,np.array(P[k],np.float32))
+for k in('bias','cw','A','Cc','K','H1','H2','g','nw'): add(k,np.array(P[k],np.float32))
 add('scale',np.array([P['scale']],np.float32)); add('ps',pr[:,0].astype(np.uint16)); add('pt',pr[:,1].astype(np.uint16)); add('pc',pr[:,2].astype(np.uint8))
 al={k:v for k,v in w2i.items() if v<n and k!=nm[v] and k not in('<end>','<pad>')}
 blob=b''.join(parts)
