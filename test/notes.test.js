@@ -55,3 +55,31 @@ test('"your preferred protein" is the chicken in the steps', () => {
   const r = RP.parse('Curry\nIngredients\n1 tbsp oil\n9 oz your preferred protein\n1/2 packet curry roux\n2 cups water\nInstructions\n1. Heat the oil in a pot and add the chicken to brown.\n2. Add the water and simmer for 15 minutes.\n3. Turn the heat off, break the curry sauce blocks apart and add to the pot.');
   assert.deepEqual(r.warn, []); const id = n => r.ingredients.find(x => x.name === n).id; assert.ok(r.steps[0].uses.includes(id('your preferred protein'))); assert.ok(r.steps.at(-1).uses.includes(id('curry roux')) && r.steps.at(-1).uses.includes(r.steps.at(-2).id));
 });
+test('each part keeps to its own ingredients', () => {
+  const r = RP.parse(`Miso Ramen
+Serves 1
+Ingredients
+Overnight dashi:
+10 g kelp
+10 g bonito flakes
+6 cups water
+Broth:
+2 chicken carcasses
+4 chicken wings
+1/2 onion, quartered
+12 cups water
+Miso tare:
+1/2 cup miso paste
+2 tbsp mirin
+1 tbsp sake
+Instructions
+Overnight dashi:
+1. Place all ingredients in a large jar, pour in the water and soak overnight.
+Broth:
+2. Place all ingredients in a large pot and bring to a boil. Simmer for 3 hours, adding the dashi as needed.
+Miso tare:
+3. Combine all the ingredients in a small pan and simmer for 2 -3 minutes.
+4. Divide the tare between bowls and pour over the broth.
+`), n = Object.fromEntries(r.ingredients.map(x => [x.id, x.name])), of = i => r.steps[i].uses.map(u => n[u] || u); assert.deepEqual(r.warn, []);
+  assert.deepEqual(of(0), ['kelp', 'bonito flakes', 'water']); assert.deepEqual(of(1), ['chicken carcasses', 'chicken wings', 'onion, quartered', 'water']); assert.equal(of(2).length, 2); assert.deepEqual(of(3), ['miso paste', 'mirin', 'sake']);
+});

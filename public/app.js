@@ -58,7 +58,7 @@ function ramp(t) {
 function show() {
   ramp(R.title);
   const s = R.source; $('src').innerHTML = s.url ? `From <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name || new URL(s.url).hostname)}</a>` : esc(s.name);
-  const y = R.yield; $('amt').textContent = y.q ? `${+(y.q * k).toFixed(1)} ${y.u || 'servings'}` : k === 1 ? 'full batch' : k === .5 ? 'half batch' : `${k} batches`;
+  const y = R.yield; $('amt').textContent = y.q ? `${+(y.q * k).toFixed(1)} ${y.u && !/^servings?$/i.test(y.u) ? y.u : +(y.q * k).toFixed(1) === 1 ? 'serving' : 'servings'}` : k === 1 ? 'full batch' : k === .5 ? 'half batch' : `${k} batches`;
   $('less').disabled = y.q ? y.q * k <= 1 : k <= .5; $('scaled').hidden = k === 1; $('eyenote').hidden = units !== 'eye'; $('eyenote').textContent = 'Hands and mugs vary, so taste as you go.' + (AN.baked ? ' Flour, yeast and baking powder still need measuring.' : '');
   document.querySelectorAll('[data-u]').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === units));
   $('view').hidden = edit; $('editing').hidden = !edit; $('undo').disabled = !hist.length;
@@ -308,7 +308,7 @@ function find(t) {
   $('results').innerHTML = sites(q);
 }
 const WHY = { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.', members: 'That recipe is for members of the site, so I haven’t copied it. If you’re a member, you can still use it here.', down: 'I couldn’t open that page.' };
-const asText = j => [j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...j.steps.map((x, i) => `${i + 1}. ${x}`)].filter(Boolean).join('\n');
+const asText = j => [j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...(n => j.steps.map(x => /:$/.test(x) && x.length < 60 ? x : `${++n}. ${x}`))(0)].filter(Boolean).join('\n');
 const sites = q => out2([['Just One Cookbook', 'https://www.justonecookbook.com/?s=' + q, 'japanese'], ['RecipeTin Eats', 'https://www.recipetineats.com/?s=' + q, 'a bit of everything'], ['Hot Thai Kitchen', 'https://hot-thai-kitchen.com/?s=' + q, 'thai'], ['the whole web', 'https://duckduckgo.com/?q=' + q + '+recipe', '']]);
 Object.assign(AN, { kind, asUrl, WHY, asText, known: t => known(t)[0], video: u => VIDEO.test(u.hostname), sites: t => sites(encodeURIComponent(t.trim())) });
 // links and search, where the page has a server to fetch for it

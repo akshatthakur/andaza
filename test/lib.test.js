@@ -8,8 +8,14 @@ import * as f from './fixtures.js';
 
 test('reads a recipe from each shape sites use', () => {
   const g = extract(f.graph); assert.equal(g.title, 'Chicken Piccata & Lemon'); assert.equal(g.site, 'Test & Kitchen'); assert.equal(g.yield, '6'); assert.equal(g.ingredients.length, 7); assert.equal(g.ingredients[1], '½ teaspoon black pepper'); assert.equal(g.steps.length, 4); assert.ok(!/[<>]/.test(g.steps.join()));
-  assert.equal(extract(f.sections).steps.length, 4); assert.equal(extract(f.oneString).steps.length, 4);
+  assert.deepEqual(extract(f.sections).steps.filter(x => /:$/.test(x)), ['Chicken:', 'Sauce:']); assert.equal(extract(f.sections).steps.length, 6); assert.equal(extract(f.oneString).steps.length, 4);
   assert.deepEqual(extract(f.sloppy).steps, ['Fry the onion.', 'Add the stock.']); const m = extract(f.micro); assert.equal(m.title, 'Old soup'); assert.deepEqual(m.ingredients, ['1 onion', '2 cups stock']); assert.equal(m.steps.length, 2); assert.equal(extract(f.none), null);
+});
+test('keeps the headings that split a recipe into parts', () => {
+  const ld = { '@type': 'Recipe', name: 'Ramen', recipeIngredient: ['10 g kelp', '6 cups water', '2 tbsp miso', '1 tbsp mirin'], recipeInstructions: [{ '@type': 'HowToSection', name: 'Abbreviated recipe', itemListElement: [{ text: 'Soak, mix, pour.' }] }, { '@type': 'HowToSection', name: 'Dashi', itemListElement: [{ text: 'Soak all the ingredients.' }] }] };
+  const card = '<div class="wprm-recipe-ingredients-container"><h3>Ingredients</h3><h4>Dashi</h4><ul><li><span>10 g</span> kelp</li><li>6 cups water</li></ul><h4>Miso tare:</h4><ul><li>2 tbsp miso</li><li>1 tbsp mirin</li></ul></div>', html = c => `<script type="application/ld+json">${JSON.stringify(ld)}</script>${c}`;
+  const r = extract(html(card)); assert.deepEqual(r.ingredients, ['Dashi:', '10 g kelp', '6 cups water', 'Miso tare:', '2 tbsp miso', '1 tbsp mirin']); assert.deepEqual(r.steps, ['Dashi:', 'Soak all the ingredients.']);
+  assert.equal(extract(html(card.replace('kelp', 'something else'))).ingredients.length, 4);
 });
 test('refuses private and odd addresses', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.1.1', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fe80::1', 'fd00::1', '64:ff9b::7f00:1', '2002:7f00:1::']) assert.ok(isPrivate(ip), ip);
