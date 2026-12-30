@@ -88,3 +88,10 @@ test('titled steps, a slurry and a named marinade', () => {
   assert.deepEqual(r.warn, []); assert.equal(last.uses.length, 2); assert.ok(last.uses.every(u => r.steps.some(s => s.id === u)));
   const b = RP.parse('Biryani\nIngredients\nMarinade:\n1/2 cup yoghurt\n2 tsp paprika\nMain:\n1 lb chicken thighs\nInstructions\n1. Mix Marinade in a large pot. Add chicken and coat well. Marinate 20 minutes.\n2. Cook for 30 minutes.'); assert.deepEqual(b.warn, []); assert.equal(b.steps[0].uses.length + (b.steps[1].uses.length === 1 ? 0 : 1), 3);
 });
+test('an ingredient used twice never breaks the page', () => {
+  const r = RP.parse('Broth\nIngredients\n4 chicken wings\n6 cups water\n1 onion\n1 tsp salt\n1/2 cup miso paste\nInstructions\n1. Boil the water in a large pot and poach the wings for 30 seconds.\n2. Place all ingredients in a large pot, pour in the water and simmer for 3 hours.\n3. Stir well to dissolve the miso mixture into the wing broth.'); assert.ok(r.steps.length > 1);
+});
+test('water for the rice is its own pot', () => {
+  const r = RP.parse('Biryani\nIngredients\nMarinade:\n1/2 cup yoghurt\n1/2 cup water\nMain:\n1 lb chicken thighs\nRice:\n2 cups rice\n1 tbsp salt\nInstructions\nMarinade:\n1. Mix marinade in a pot. Add chicken and marinade 20 minutes.\nRice:\n2. Bring 3 litres water to the boil, add salt, then rice. Boil for 4 minutes, drain and set aside.\nMain:\n3. Place pot with chicken onto a stove over medium heat and cook for 5 minutes. Top with the rice and steam for 25 minutes.');
+  const n = Object.fromEntries(r.ingredients.map(x => [x.id, x.name])), s = r.steps.find(x => /litres/.test(x.full)); assert.ok(s.uses.every(u => ['rice', 'salt'].includes(n[u]))); assert.deepEqual(r.warn, []);
+});
