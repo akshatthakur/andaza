@@ -190,19 +190,27 @@ const chips = (all, on, attr) => all.map(([v, t]) => `<button type="button" clas
 const src = c => `<a href="${esc(SW.SRC[c][1])}" target="_blank" rel="noopener">${esc(SW.SRC[c][0])}</a>`;
 const cap = s => s && s[0].toUpperCase() + s.slice(1);
 function results(c, scale, use) { // shared by the grid's pop-up and the swaps tab
-  const r = SW.suggest(c, { avoid }), en = r.entry; if (!en) return { html: `<p>${esc(shortName(c.name))} isn’t in the published lists I use.</p>`, r };
+  const r = SW.suggest(c, { avoid }), en = r.entry; if (!en) return { html: `<p>${esc(cap(shortName(c.name)))} isn’t in the published lists.</p><div class="cooks"></div>`, r };
   const facts = [en.keep && r.star ? `<p class="warn">${esc(en.keep)}</p>` : '', en.never ? `<p>Don’t use ${esc(en.never)}.</p>` : '', en.none && !r.list.length ? `<p>${esc(en.none)}</p>` : !r.list.length ? '<p>Nothing on the lists fits this.</p>' : r.list[0].score < 45 && !r.star ? '<p class="warn">None of these is a close match here.</p>' : ''].join('');
   const list = r.list.slice(0, 5).map((x, i) => {
     const ps = SW.parts(en, x, c.amounts), amt = ps.length && ps.every(p => p.amounts.length) ? ps.map(p => `<b>${esc(RG.amounts(p, scale, units))}</b> ${esc(p.name)}`).join(' + ') : '', rat = SW.ratio(x), nf = x.noteFor && Object.entries(x.noteFor).filter(([m]) => c.methods.has(m)).map(y => y[1]).join(' ');
     return `<li><div class="top"><h4>${esc(cap(x.name))}</h4><span class="fit" title="fit out of 100">${x.score}</span></div>${amt || rat ? `<p>${amt || esc(cap(rat))}</p>` : ''}${x.note || nf ? `<p>${esc([x.note, nf].filter(Boolean).join(' '))}</p>` : ''}<p class="why">${x.why.slice().sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).map(w => `<span class="${w[0] < 0 ? 'neg' : ''}">${esc(w[1])} ${w[0] > 0 ? '+' : '−'}${Math.abs(w[0])}</span>`).join('')}</p><p class="mono">${src(x.src)}</p>${use ? `<button type="button" class="go" data-use="${i}">use this</button>` : ''}</li>`;
   }).join('');
-  return { html: facts + `<ol class="swaps">${list}</ol>` + (r.dropped.length ? `<p class="mono">left out: ${esc([...new Set(r.dropped)].join(', '))}</p>` : '') + (avoid.length ? '<p class="mono">if this is for an allergy, check the labels too</p>' : ''), r };
+  return { html: facts + `<ol class="swaps">${list}</ol><div class="cooks"></div>` + (r.dropped.length ? `<p class="mono">left out: ${esc([...new Set(r.dropped)].join(', '))}</p>` : '') + (avoid.length ? '<p class="mono">if this is for an allergy, check the labels too</p>' : ''), r };
+}
+// Under the published swaps: what a model trained on other cooks' swaps would reach for. It can't vouch for allergens, so it stays out of the way when something is being avoided.
+let turn = 0;
+async function cooks(root, c, r) {
+  const box = root.querySelector('.cooks'), me = ++turn; if (!box || avoid.length || c.name.length < 3) return;
+  try { await SM2.load(); } catch { return; } if (me !== turn) return;
+  const g = SM2.suggest(c.name, c.others); if (!g) return; const has = r.list.flatMap(x => [x.name, ...x.parts.map(p => String(p[1]))]).join(' | ').toLowerCase(), l = g.list.filter(x => !has.includes(x.name.replace(/s$/, ''))).slice(0, 4); if (!l.length) return;
+  box.innerHTML = `<h3>// what other cooks used</h3><ul class="swaps">${l.map(x => `<li><div class="top"><h4>${esc(cap(x.name))}</h4><span class="fit">${Math.round(x.p * 100)}%</span></div></li>`).join('')}</ul><p class="mono">how likely a cook would be to pick it, learned from 49,044 swaps in <a href="https://github.com/facebookresearch/gismo" target="_blank" rel="noopener">recipe comments</a>. nobody has checked these, and there are no amounts, so taste as you go.</p>`;
 }
 const AV = SW.AVOID.map(a => [a, a]);
 function swapFor(it) {
   const c = SW.context(R, it);
   const paint = () => {
-    const { html, r } = results(c, k, true); $('d-r').innerHTML = html; $('d-av').innerHTML = chips(AV, avoid, 'av');
+    const { html, r } = results(c, k, true); $('d-r').innerHTML = html; cooks($('d-r'), c, r); $('d-av').innerHTML = chips(AV, avoid, 'av');
     dlg.onclick = e => {
       if (e.target === dlg) return dlg.close(); const a = e.target.closest('[data-av]'), u = e.target.closest('[data-use]');
       if (a) { avoid = avoid.includes(a.dataset.av) ? avoid.filter(x => x !== a.dataset.av) : [...avoid, a.dataset.av]; paint(); keep(); draw(); syncSwaps(); }
@@ -228,7 +236,7 @@ function swapCtx() {
   const others = $('s-o').value.split(/[,\n]/).map(x => x.trim().toLowerCase()).filter(Boolean), title = $('s-d').value.trim().toLowerCase(), m = new Set(sm); if (!m.size && SW.BAKED.test(title)) m.add('baking'); if (!m.size && /curry|stew|soup|sauce|braise|simmer/.test(title)) m.add('simmer'); if (!m.size && /stir.?fry|fried/.test(title)) m.add('fry'); if (/whipped/.test(title)) m.add('whip');
   return { name: $('s-i').value.trim(), amounts: RG.parseAmounts($('s-a').value), title, methods: m, others, soda: /baking soda|bicarb/.test(others.join()), cui: SW.cuisine(title + ' ' + others.join(' ')), step: '' };
 }
-function findSwaps() { const c = swapCtx(); $('s-r').innerHTML = c.name.length < 3 ? '' : results(c, 1, false).html; }
+let wait; function findSwaps() { const c = swapCtx(), x = c.name.length < 3 ? null : results(c, 1, false); $('s-r').innerHTML = x ? x.html : ''; clearTimeout(wait); turn++; if (x) wait = setTimeout(() => cooks($('s-r'), c, x.r), 250); }
 $('swapf').onsubmit = e => e.preventDefault(); $('swapf').oninput = findSwaps;
 $('swapf').onclick = e => { const a = e.target.closest('[data-av]'), m = e.target.closest('[data-m]'); if (a) { avoid = avoid.includes(a.dataset.av) ? avoid.filter(x => x !== a.dataset.av) : [...avoid, a.dataset.av]; keep(); draw(); syncSwaps(); } if (m) { sm = sm.includes(m.dataset.m) ? sm.filter(x => x !== m.dataset.m) : [...sm, m.dataset.m]; syncSwaps(); } };
 $('s-ex').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [i, a, d, o] = b.dataset.v.split('|'); $('s-i').value = i; $('s-a').value = a; $('s-d').value = d; $('s-o').value = o; sm = []; syncSwaps(); };
