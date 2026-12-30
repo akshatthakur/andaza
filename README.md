@@ -1,7 +1,7 @@
 # Andaza
 
-paste a recipe, give it a link or search for a dish, and it turns the whole thing into a grid you
-can read at a glance. it also tells you what to use when you've run out of something.
+paste a recipe, give it a link or search for a dish, and turn the whole thing into a grid you
+can read at a glance. also get ideas on what to use when you've run out of something.
 
 andaza (अंदाज़ा) means "by estimation". it's how most cooking gets done in Indian homes, where
 nobody measures and the recipe is "until it tastes right".
@@ -15,7 +15,7 @@ can see what goes in together and what has to be ready first, without reading th
 five times with wet hands.
 
 - **cook** takes you through it one step at a time, with the amounts for that step.
-- you can change the servings, switch between metric and US, and fix anything it got wrong.
+- you can change the servings, switch between metric and freedom units (US), and fix anything it got wrong.
 - save it, export it as a PDF or an image, or send someone a link. the link has the whole recipe
   in it, so nothing is stored anywhere.
 
@@ -34,11 +34,11 @@ tell it what you're out of, what you're making and what else is in it. you get t
 
 - **reading a page.** most recipe sites describe their recipes in a standard format for search
   engines ([schema.org/Recipe](https://schema.org/Recipe)). this reads the same thing.
-- **making the grid.** no AI here, just a lot of rules. it goes through the method a sentence at a
-  time and keeps track of what's in the pan, what's in the bowl and what's been set aside.
+- **making the grid.** no AI here, but definitely a lot of rules. it goes through the method a sentence at a
+  time and keeps track of what's in the pan, the bowls, and what's been set aside.
   [from text to grid](docs/from-text-to-grid.md) has a diagram and the linguistics behind it.
 - **searching.** it asks 35 recipe sites that have an open search, and most of them are for Asian
-  food: Just One Cookbook, Maangchi, The Woks of Life, Hot Thai Kitchen, Vicky Pham, Panlasang
+  food (sue me, that's the best kind of food): Just One Cookbook, Maangchi, The Woks of Life, Hot Thai Kitchen, Vicky Pham, Panlasang
   Pinoy, Hebbar's Kitchen and more. if a dish clearly belongs somewhere, it asks the sites that
   specialise in it and a few general ones. the full list is in `lib/search-sites.js`.
 - **scoring published swaps.** I set the weights by hand. they're at the top of `public/swaps.js` if
