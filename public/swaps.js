@@ -1,0 +1,256 @@
+// Substitution model. The swaps and ratios come from the published lists in SRC.
+// How close a swap is (3 best, 2 good, 1 in a pinch), how easy it is to find and the weights in W are judgement calls: change them here.
+const SW = (() => {
+  const SRC = {
+    csu: ['Colorado State University Extension', 'https://extension.colostate.edu/resource/ingredient-substitutions'],
+    nd: ['NDSU and Purdue Extension', 'https://www.extension.purdue.edu/extmedia/HHS/HHS-784-W.pdf'],
+    kab: ['King Arthur Baking, buttermilk tests', 'https://www.kingarthurbaking.com/blog/2019/01/28/how-to-substitute-for-buttermilk/'],
+    kae: ['King Arthur Baking, egg guide', 'https://www.kingarthurbaking.com/blog/2021/01/21/guide-for-substituting-eggs-best-egg-replacers'],
+    joc: ['Just One Cookbook', 'https://www.justonecookbook.com/ingredient-substitution-for-japanese-cooking'],
+    jsm: ['Just One Cookbook, sake and mirin', 'https://www.justonecookbook.com/sake-mirin/'],
+    htk: ['Hot Thai Kitchen', 'https://hot-thai-kitchen.com/thai-ingredients'],
+    hkp: ['Hot Thai Kitchen, pad kra pao', 'https://hot-thai-kitchen.com/holy-basil-stir-fry/'],
+    hpt: ['Hot Thai Kitchen, pad thai', 'https://hot-thai-kitchen.com/best-pad-thai/'],
+    rtb: ['RecipeTin Eats, butter chicken', 'https://www.recipetineats.com/butter-chicken/'],
+    rts: ['RecipeTin Eats, stroganoff', 'https://www.recipetineats.com/beef-stroganoff/'],
+    inq: ['Inquiring Chef', 'https://inquiringchef.com/?p=24060'],
+    fn: ['Food Network', 'https://www.foodnetwork.com/recipes/ingredient-substitution-guide'],
+    f5: ['Food Network, five-spice', 'https://www.foodnetwork.com/fn-dish/how-to/2012/02/how-to-use-five-spice-powder'],
+    nms: ['New Mexico State University Extension', 'https://pubs.nmsu.edu/_e/E131/'],
+    chb: ['Char-Broil spice list', 'https://www.charbroil.com/how-tos/herb-and-spice-substitutions'],
+    cpc: ["Chef's Pencil, cumin", 'https://www.chefspencil.com/14-good-cumin-substitutes/'],
+    cpt: ["Chef's Pencil, turmeric", 'https://www.chefspencil.com/turmeric-substitutes/'],
+    cpp: ["Chef's Pencil, curry powder", 'https://www.chefspencil.com/curry-powder-substitutes/'],
+    hl: ['Healthline, cumin', 'https://www.healthline.com/nutrition/substitute-for-cumin'],
+    ppg: ['Piping Pot Curry, garam masala', 'https://pipingpotcurry.com/the-best-garam-masala-substitute/'],
+    ppa: ['Piping Pot Curry, asafoetida', 'https://pipingpotcurry.com/substitutes-for-asafoetida/'],
+    skr: ['Silk Road Recipes', 'https://silkroadrecipes.com/pantry/essential-indian-spices-herbs-and-pantry-staples/'],
+    csn: ['Cinnamon Snail, achar masala', 'https://cinnamonsnail.com/achar-masala/'],
+    moc: ['Ministry of Curry', 'https://ministryofcurry.com/essential-indian-spices'],
+    acs: ['A Couple Cooks, star anise', 'https://www.acouplecooks.com/?p=89183'],
+    act: ['A Couple Cooks, turmeric', 'https://www.acouplecooks.com/?p=83910'],
+    bwl: ['Bake It With Love, fenugreek', 'https://bakeitwithlove.com/fenugreek-substitute'],
+    atk: ["America's Test Kitchen, five-spice", 'https://www.americastestkitchen.com/recipes/12390-five-spice-powder'],
+    bhg: ['Better Homes and Gardens Australia', 'https://www.bhg.com.au/food/herb-substitues/'],
+    pyo: ['PickYourOwn BC harvest calendar', 'https://pickyourown.org/CANBCharvestcalendar.htm']
+  };
+  const W = { base: { 3: 72, 2: 54, 1: 34 }, method: 14, wrongMethod: -34, dish: 12, wrongDish: -26, cuisine: 8, inRecipe: 8, noAcid: -30, rare: [2, 0, -7, -16], inSeason: 5, offSeason: -8, tinnedNow: 8, small: 6, star: -12 };
+  const RARE = ['a pantry staple', 'at most supermarkets', 'at Asian or specialty grocers', 'hard to find'];
+  const M = { tomato: [7, 10], pepper: [7, 10], chili: [8, 10], squash: [9, 10] }; // local harvest months, from pyo
+  // o(name, parts, close, rare, src, extra). A part is [ratio, name] against the original amount, or ['1/4 cup', name] for each one.
+  const o = (name, parts, close, rare, src, x = {}) => ({ name, parts, close, rare, src, ...x });
+  const e = (id, re, opts, x = {}) => ({ id, re, opts, ...x });
+  const dry = () => o('the same herb, dried', [[1 / 3, 'the dried herb']], 2, 0, 'csu', { good: 'simmer', bad: 'raw' });
+  const T = [
+    /* Japanese */
+    e('mirin', /\bmirin\b/, [o('sake and sugar', [[1, 'sake'], [1 / 3, 'sugar']], 3, 2, 'joc', { cui: 'jp', tags: 'alcohol', has: /\bsake\b/ }), o('dry sherry or white wine, and sugar', [[1, 'dry sherry or white wine'], [1 / 6, 'sugar']], 2, 1, 'fn', { tags: 'alcohol' }), o('water and sugar', [[1, 'water'], [1 / 3, 'sugar']], 2, 0, 'joc', { note: 'No alcohol, but less depth.' })], { rare: 2, never: 'rice vinegar' }),
+    e('sake', /\bsake\b/, [o('dry sherry', [[1, 'dry sherry']], 3, 1, 'joc', { tags: 'alcohol' }), o('Chinese or Korean rice wine', [[1, 'Chinese or Korean rice wine']], 3, 2, 'joc', { tags: 'alcohol gluten', cui: 'jp cn' }), o('dry white wine', [[1, 'dry white wine']], 2, 1, 'jsm', { tags: 'alcohol' }), o('water', [[1, 'water']], 1, 0, 'joc', { good: 'marinate simmer' })], { rare: 2, never: 'rice vinegar' }),
+    e('dashi', /\bdashi\b/, [o('instant dashi', [[1, 'dashi made from a packet or powder']], 3, 2, 'joc', { cui: 'jp', tags: 'fish' }), o('kombu or shiitake dashi', [[1, 'kombu or dried shiitake dashi']], 3, 2, 'joc', { cui: 'jp', note: 'The vegetarian version.' })], { rare: 2, never: 'chicken or vegetable stock in traditional dishes' }),
+    e('miso', /\bmiso\b/, [o('chickpea miso', [[1, 'chickpea miso']], 2, 3, 'joc', { cui: 'jp', note: 'For a soy allergy.' })], { rare: 1, never: 'Korean doenjang in Japanese dishes' }),
+    e('rice vinegar', /rice (wine )?vinegar/, [o('apple cider vinegar', [[null, 'apple cider vinegar']], 2, 0, 'joc', { r: 'a little less, or thinned with water', note: 'Milder, with a faint apple flavour.' }), o('white vinegar', [[null, 'white vinegar']], 2, 0, 'joc', { r: 'a little less, or thinned with water', note: 'Sharper.' })], { rare: 1 }),
+    e('black soy sauce', /(black|dark) soy/, [o('Chinese dark soy sauce', [[null, 'dark soy sauce']], 2, 1, 'hkp', { cui: 'th cn', tags: 'soy gluten', r: 'start with 1/2 tsp and cut back the other salty sauces', note: 'Saltier than Thai black soy sauce.' })], { rare: 2 }),
+    e('soy sauce', /soy sauce|shoyu/, [o('tamari', [[1, 'tamari']], 3, 1, 'joc', { cui: 'jp', tags: 'soy', note: 'Check the label if you need it gluten-free.' }), o('coconut aminos', [[null, 'coconut aminos']], 2, 1, 'joc', { r: 'add to taste', note: 'Soy-free.' })], { rare: 0 }),
+    e('ponzu', /ponzu/, [o('soy sauce and citrus', [[null, 'soy sauce with lemon or lime juice']], 3, 0, 'joc', { tags: 'soy gluten', r: 'mix to taste' })], { rare: 1 }),
+    e('shichimi togarashi', /shichimi/, [o('ichimi togarashi', [[1, 'ichimi togarashi']], 3, 2, 'joc', { cui: 'jp' }), o('any chili flakes or powder', [[null, 'chili flakes']], 2, 0, 'joc', { r: 'a pinch, to taste' }), o('leave it out', [], 1, 0, 'joc', { note: 'It is there for heat.' })], { rare: 2 }),
+    e('Japanese short-grain rice', /japanese .*rice|short.grain rice|sushi rice/, [o('Korean short-grain rice', [[1, 'Korean short-grain rice']], 3, 2, 'joc', { cui: 'jp kr' }), o('Calrose rice', [[1, 'Calrose rice']], 2, 1, 'joc', { note: 'Less sticky.' })], { rare: 1, never: 'jasmine or basmati' }),
+    e('panko', /panko/, [o('regular breadcrumbs', [[1, 'dry breadcrumbs']], 2, 0, 'joc', { tags: 'gluten', note: 'Less light and flaky.' })], { rare: 1 }),
+    e('potato starch', /potato starch|katakuriko/, [o('cornstarch', [[1, 'cornstarch']], 3, 0, 'joc')], { rare: 1, never: 'tapioca starch' }),
+    e('preserved radish', /preserved (daikon|radish|.*radish)|chai ?po/, [o('takuan', [[1, 'takuan (Japanese pickled daikon), finely chopped']], 2, 2, 'hpt', { cui: 'th jp' })], { rare: 2 }),
+    e('daikon', /daikon/, [o('turnip', [[1, 'turnip']], 2, 1, 'joc', { only: 'simmer' })], { rare: 1 }),
+    e('kabocha', /kabocha/, [o('butternut or acorn squash', [[1, 'butternut or acorn squash']], 2, 1, 'joc', { months: M.squash, note: 'Less sweet.' })], { rare: 1 }),
+    e('mitsuba', /mitsuba/, [o('green onion or chives', [[null, 'green onion or chives, chopped']], 2, 0, 'joc', { r: 'a small handful', good: 'raw', has: /green onion|chives/ }), o('cilantro stems', [[null, 'cilantro stems, chopped']], 2, 0, 'joc', { r: 'a small handful' })], { rare: 3 }),
+    e('shiso', /shiso/, [o('perilla leaf', [[1, 'perilla leaves']], 3, 2, 'joc', { cui: 'jp kr' })], { rare: 2 }),
+    /* Thai */
+    e('fish sauce', /fish sauce|nam pla/, [o('soy sauce', [[1, 'soy sauce']], 2, 0, 'htk', { tags: 'soy gluten', has: /soy sauce/, note: 'The usual vegetarian swap.' })], { rare: 1 }),
+    e('oyster sauce', /oyster sauce/, [o('vegetarian stir-fry sauce', [[1, 'vegetarian stir-fry sauce']], 3, 2, 'htk', { cui: 'th cn', tags: 'soy gluten' }), o('hoisin sauce', [[1, 'hoisin sauce']], 2, 1, 'fn', { cui: 'cn', tags: 'soy gluten', note: 'Sweeter.' })], { rare: 1 }),
+    e('holy basil', /holy basil/, [o('Italian basil', [[1, 'Italian basil']], 3, 1, 'htk', { note: 'Closer in flavour than Thai basil. Fold it in off the heat.' }), o('Thai basil', [[1, 'Thai basil']], 2, 2, 'hkp', { cui: 'th' })], { rare: 3, never: 'dried or powdered basil' }),
+    e('Thai basil', /thai basil/, [o('Italian basil', [[1, 'Italian basil']], 3, 1, 'htk')], { rare: 2 }),
+    e('palm sugar', /palm sugar/, [o('light brown sugar', [[null, 'light brown sugar']], 3, 0, 'inq', { r: 'a little less, then taste', cui: 'th' }), o('white sugar', [[null, 'white sugar']], 2, 0, 'htk', { r: 'a little less, then taste', note: 'Fine when there isn’t much palm sugar in the dish.' })], { rare: 2, star: /pad thai/ }),
+    e('tamarind', /tamarind/, [o('lime or lemon juice', [[null, 'lime juice']], 1, 0, 'htk', { r: 'add to taste', has: /\blimes?\b|lemon/, note: 'Works when tamarind only adds sourness.' })], { rare: 2, never: 'Indian tamarind concentrate at the same amount', star: /pad thai/, keep: 'Tamarind is the main flavour of pad thai, and Hot Thai Kitchen says nothing replaces it there.' }),
+    e('galangal', /galangal/, [o('frozen galangal', [[1, 'frozen galangal']], 3, 2, 'htk', { cui: 'th' }), o('dried galangal', [[null, 'dried galangal slices']], 2, 2, 'htk', { only: 'simmer', r: 'a few slices' })], { rare: 2, never: 'ginger' }),
+    e('lemongrass', /lemon ?grass/, [o('frozen lemongrass', [[1, 'frozen lemongrass']], 3, 2, 'htk', { cui: 'th' }), o('dried lemongrass', [[null, 'dried lemongrass']], 2, 2, 'htk', { only: 'simmer', r: 'to taste' }), o('lemon peel', [[1, 'lemon peel']], 1, 0, 'csu')], { rare: 2, never: 'powdered lemongrass' }),
+    e('makrut lime leaves', /(makrut|kaffir).*lea|lime lea/, [o('frozen makrut lime leaves', [[1, 'frozen makrut lime leaves']], 3, 2, 'htk', { cui: 'th' }), o('dried makrut lime leaves', [[1, 'dried makrut lime leaves']], 2, 2, 'htk', { good: 'simmer', bad: 'raw' })], { rare: 2 }),
+    e('shrimp paste', /shrimp paste|\bgapi\b/, [o('extra fish sauce', [[null, 'fish sauce']], 2, 1, 'htk', { r: 'a splash, to taste', tags: 'fish' }), o('miso', [[1, 'miso']], 2, 1, 'htk', { tags: 'soy', note: 'The vegan option.' })], { rare: 2, never: 'shrimp paste in soybean oil' }),
+    e('dried shrimp', /dried shrimp/, [o('leave them out', [], 2, 0, 'htk', { dish: /pad thai/ }), o('bonito flakes', [[null, 'bonito flakes']], 2, 2, 'htk', { r: 'to taste', only: 'raw', tags: 'fish' })], { rare: 2 }),
+    e('garlic chives', /garlic chives|chinese chives/, [o('green onion', [[null, 'green onion, finely chopped']], 2, 0, 'hpt', { r: 'to taste', note: 'A different flavour, but it works.' })], { rare: 2 }),
+    e('mild red chilies', /spur chil|mild (red )?(pepper|chil)/, [o('any mild pepper', [[1, 'mild red pepper']], 3, 1, 'htk', { months: M.pepper }), o('red bell pepper', [[1, 'red bell pepper']], 1, 0, 'htk', { months: M.pepper, note: 'A last resort, since it’s watery.' })], { rare: 2 }),
+    e('Thai chilies', /(thai|bird.?s.eye) chil/, [o('serrano or any hot chili', [[null, 'serrano or other hot chili']], 3, 1, 'hkp', { months: M.chili, r: 'to taste, since heat varies' }), o('small dried chilies', [[null, 'dried chiles de árbol']], 2, 1, 'htk', { r: 'to taste' })], { rare: 2, never: 'bottled chili-garlic paste' }),
+    e('ground chicken', /(ground|minced) chicken|chicken,.*ground/, [o('ground pork or beef', [[1, 'ground pork or beef']], 3, 1, 'hkp', { tags: 'meat', dish: /kra pao|gaprao|basil/, note: 'Suggested by cooks in the comments.' }), o('tempeh', [[1, 'tempeh, crumbled']], 2, 1, 'hkp', { tags: 'soy', dish: /kra pao|gaprao|basil/, note: 'A commenter’s pick. Crumbled tofu went mushy.' })], { rare: 1 }),
+    e('long beans', /long beans?/, [o('leave them out', [], 1, 0, 'hkp', { dish: /kra pao|gaprao|basil/ })], { rare: 2 }),
+    e('coconut milk', /coconut milk/, [o('evaporated milk', [[1, 'evaporated milk']], 1, 0, 'htk', { tags: 'dairy', good: 'simmer' }), o('milk', [[1, 'milk']], 1, 0, 'csu', { tags: 'dairy' })], { rare: 1 }),
+    /* dairy and eggs */
+    e('buttermilk', /buttermilk/, [o('Greek yogurt thinned with milk', [[1 / 3, 'plain Greek yogurt'], [2 / 3, 'milk']], 3, 0, 'kab', { good: 'baking', tags: 'dairy', acid: 1 }), o('plain yogurt', [[1, 'plain yogurt']], 2, 0, 'csu', { tags: 'dairy', acid: 1 }), o('milk soured with lemon juice', [[15 / 16, 'milk'], [1 / 16, 'lemon juice or vinegar']], 2, 0, 'csu', { good: 'baking', tags: 'dairy', acid: 1, note: 'Let it stand 5 minutes.' }), o('milk with cream of tartar', [[1, 'milk'], [1.75 / 48, 'cream of tartar']], 2, 0, 'kab', { good: 'baking', tags: 'dairy', acid: 1 }), o('plain milk', [[1, 'milk']], 1, 0, 'kab', { tags: 'dairy', acid: 0 })], { rare: 1, acid: 1 }),
+    e('sour cream', /sour cream/, [o('plain yogurt', [[1, 'plain yogurt']], 3, 0, 'csu', { tags: 'dairy', acid: 1, noteFor: { simmer: 'For a hot sauce, NDSU says to add 1 tbsp cornstarch per cup of yogurt.' } }), o('evaporated milk with vinegar', [[1, 'evaporated milk'], [1 / 16, 'vinegar']], 2, 0, 'csu', { tags: 'dairy', acid: 1, note: 'Let it stand 5 minutes.' }), o('buttermilk', [[7 / 8, 'buttermilk']], 1, 1, 'csu', { tags: 'dairy', acid: 1, good: 'baking', note: 'Much thinner.' })], { rare: 0, acid: 1 }),
+    e('yogurt', /yogh?urt/, [o('sour cream', [[1, 'sour cream']], 3, 0, 'csu', { tags: 'dairy', acid: 1 }), o('buttermilk', [[1, 'buttermilk']], 2, 1, 'csu', { tags: 'dairy', acid: 1, good: 'baking marinate' }), o('blended cottage cheese', [[1, 'cottage cheese, blended smooth']], 1, 0, 'csu', { tags: 'dairy', good: 'raw' })], { rare: 0, acid: 1 }),
+    e('half and half', /half.(and|&|n).half/, [o('milk and butter', [[7 / 8, 'milk'], [3 / 32, 'butter']], 3, 0, 'csu', { tags: 'dairy', bad: 'raw' }), o('evaporated milk', [[1, 'evaporated milk']], 2, 0, 'csu', { tags: 'dairy' })], { rare: 1 }),
+    e('heavy cream', /(heavy|thickened|whipping|double) cream/, [o('light cream and milk', [[3 / 4, 'light cream'], [1 / 4, 'milk']], 3, 1, 'rtb', { tags: 'dairy', good: 'simmer', bad: 'whip' }), o('milk and butter', [[3 / 4, 'milk'], [1 / 3, 'butter']], 2, 0, 'csu', { tags: 'dairy', good: 'baking', bad: 'whip raw', note: 'Won’t whip.' }), o('thick coconut milk', [[1, 'thick coconut milk']], 1, 1, 'rtb', { good: 'simmer', bad: 'whip', cui: 'in th', note: 'A reader’s dairy-free version.' })], { rare: 0 }),
+    e('ghee', /\bghee\b/, [o('butter', [[1, 'butter']], 3, 0, 'rtb', { tags: 'dairy' }), o('neutral oil', [[1 / 2, 'neutral oil']], 2, 0, 'rtb', { good: 'fry' })], { rare: 1 }),
+    e('butter', /(?<!(peanut|almond|cashew|nut|apple|cocoa) )\bbutter\b(?!nut)/, [o('margarine', [[1, 'margarine']], 3, 0, 'csu', { good: 'baking', note: 'Some brands contain dairy.' }), o('oil and a little salt', [[7 / 8, 'neutral oil'], [1 / 96, 'salt']], 2, 0, 'csu', { good: 'fry' }), o('lard and a little salt', [[7 / 8, 'lard'], [1 / 96, 'salt']], 2, 1, 'csu', { tags: 'meat pork' })], { rare: 0 }),
+    e('milk', /^(whole |skim |2% |1% )?milk\b|(whole|skim) milk/, [o('soy milk', [[1, 'soy milk']], 3, 0, 'csu', { tags: 'soy' }), o('almond milk', [[1, 'almond milk']], 3, 0, 'csu', { tags: 'nuts' }), o('evaporated milk and water', [[1 / 2, 'evaporated milk'], [1 / 2, 'water']], 3, 0, 'csu', { tags: 'dairy' }), o('water and butter', [[1, 'water'], [1 / 32, 'butter']], 1, 0, 'csu', { only: 'baking', tags: 'dairy' })], { rare: 0 }),
+    e('eggs', /\beggs?\b(?! (white|yolk|noodle|plant))/, [
+      o('aquafaba', [['1/4 cup', 'aquafaba (liquid from canned chickpeas)']], 3, 0, 'kae', { only: 'baking', dish: /bread|meringue|cake|bun|roll/ }),
+      o('flax or chia egg', [['1 tbsp', 'ground flax or chia seeds'], ['3 tbsp', 'water']], 3, 1, 'kae', { only: 'baking', dish: /cookie|brownie|muffin|bread|bar/, notDish: /cake|brioche/, note: 'Rest 5 to 10 minutes first.' }),
+      o('applesauce, or mashed banana', [['1/4 cup', 'applesauce or mashed banana']], 2, 0, 'kae', { only: 'baking', dish: /muffin|pancake|cake|quick bread|banana bread/, notDish: /cookie/ }),
+      o('plain Greek yogurt', [['1/4 cup', 'plain Greek yogurt']], 2, 0, 'kae', { only: 'baking', tags: 'dairy', dish: /muffin|pancake|cake|quick bread/ }),
+      o('silken tofu', [['1/4 cup', 'silken tofu, blended smooth']], 2, 1, 'kae', { only: 'baking', tags: 'soy', dish: /muffin|pound cake|quick bread/ }),
+      o('cornstarch and water', [['2 tbsp', 'cornstarch'], ['3 tbsp', 'water']], 1, 0, 'kae', { only: 'baking', dish: /cookie|cake|quick bread/, note: 'Can bake up dry.' })],
+      { rare: 0, count: 1, star: /souffl|quiche|custard|angel|chiffon|sponge|omelet|oyakodon|frittata/, none: 'These lists only cover eggs in baking. Where egg is what you’re eating, nothing on them stands in for it.' }),
+    /* dabba and dry spices. Closeness is lower where a list only says "will do" */
+    e('dried herbs', /dried (parsley|coriander|cilantro|thyme|rosemary|oregano|sage|dill|marjoram|tarragon|basil)\b/, [o('the same herb, fresh', [[3, 'the fresh herb, finely chopped']], 3, 0, 'nms', { note: 'Add it near the end.' })], { rare: 0 }),
+    e('Kashmiri chili powder', /kashmiri/, [o('smoked paprika and cayenne', [[1, 'smoked paprika'], [null, 'a pinch of cayenne']], 3, 0, 'skr', { cui: 'in' })], { rare: 2, never: 'cayenne at the same amount, since it is far hotter' }),
+    e('cayenne', /cayenne|(red|hot|pure) (chil+i|pepper) powder|lal mirch/, [o('red pepper flakes', [[2, 'red pepper flakes']], 3, 0, 'fn', { bad: 'raw' }), o('hot sauce', [[null, 'hot sauce']], 1, 0, 'chb', { r: 'a dash, to taste', bad: 'baking' })], { rare: 0 }),
+    e('chili powder', /chil+i powder/, [o('paprika, cumin, onion and garlic powder', [[1 / 3, 'paprika'], [1 / 3, 'ground cumin'], [1 / 6, 'onion powder'], [1 / 6, 'garlic powder']], 3, 0, 'fn', { notDish: /masala|curry|dal\b|tikka|butter chicken|korma|vindaloo|sabzi|biryani|paneer/, note: 'Copies the Tex-Mex blend. In Indian recipes chili powder means pure ground chili, so look up cayenne instead.' }), o('oregano, cumin and hot sauce', [[1 / 2, 'dried oregano'], [1 / 4, 'ground cumin'], [null, 'a dash of hot sauce']], 2, 0, 'chb', { notDish: /masala|curry|dal\b|tikka|butter chicken|korma|vindaloo|sabzi|biryani|paneer/ })], { rare: 0 }),
+    e('red pepper flakes', /(red pepper|chil+i) flakes|crushed red pepper/, [o('cayenne', [[1 / 2, 'cayenne']], 3, 0, 'fn')], { rare: 0 }),
+    e('paprika', /paprika/, [o('ancho chili powder', [[1, 'ancho chili powder']], 3, 1, 'chb'), o('chili powder', [[1, 'chili powder']], 2, 0, 'fn'), o('cayenne', [[null, 'cayenne']], 1, 0, 'chb', { r: 'a small pinch, since it is much hotter' })], { rare: 0 }),
+    e('black cumin', /shah?i jeera|black cumin/, [o('regular cumin seeds', [[null, 'cumin seeds']], 3, 0, 'moc', { r: 'about the same, to taste', cui: 'in' })], { rare: 2 }),
+    e('cumin seeds', /cumin seeds?|whole cumin|\bjeera\b/, [o('ground cumin', [[1, 'ground cumin']], 3, 0, 'skr', { good: 'simmer marinate', note: 'Add it after the oil has cooled a little, because it burns fast.' }), o('ground coriander', [[3 / 4, 'ground coriander']], 2, 0, 'cpc', { cui: 'in', has: /ground coriander|coriander (powder|seed)/ }), o('caraway seeds', [[1 / 2, 'caraway seeds']], 2, 1, 'hl', { good: 'fry', note: 'Start here, then add more to taste.' })], { rare: 0 }),
+    e('ground cumin', /cumin/, [o('ground cumin seeds', [[1, 'cumin seeds, toasted and ground']], 3, 0, 'skr'), o('ground coriander', [[1 / 2, 'ground coriander']], 2, 0, 'cpc', { cui: 'in', has: /ground coriander|coriander (powder|seed)/, note: 'Milder and more lemony.' }), o('ground caraway', [[1 / 2, 'ground caraway']], 2, 1, 'hl', { note: 'Start here, then add more to taste.' }), o('chili powder', [[1, 'chili powder']], 2, 0, 'fn', { dish: /chili|taco|enchilada|burrito|fajita/, notDish: /masala|curry|dal\b|tikka|butter chicken|korma|vindaloo|sabzi|biryani|paneer/, note: 'The blend already has cumin in it. It adds heat.' })], { rare: 0, skip: /coriander/ }),
+    e('ground coriander', /(ground|dried|dry) coriander|coriander (seeds?|powder|\(ground\))|dhan[iy]+a/, [o('cumin', [[1, 'cumin, ground or whole to match']], 2, 0, 'fn', { cui: 'in', has: /cumin/, note: 'Earthier and stronger, so start low.' }), o('ground caraway', [[null, 'ground caraway']], 2, 1, 'chb', { r: 'start with a third, then taste' })], { rare: 0, skip: /cumin/ }),
+    e('turmeric', /turmeric|haldi/, [o('curry powder', [[null, 'curry powder']], 2, 0, 'cpt', { r: 'about the same, to taste', dish: /masala|curry|dal\b|tikka|butter chicken|korma|vindaloo|sabzi|biryani|paneer/, note: 'Brings other spices with it.' }), o('dry mustard and saffron', [[1, 'dry mustard'], [null, 'a pinch of saffron for colour']], 2, 2, 'chb'), o('saffron', [[null, 'saffron']], 1, 2, 'act', { r: 'a large pinch for each tsp', dish: /rice|pilaf|paella|risotto/, note: 'Mostly for the colour.' })], { rare: 0 }),
+    e('garam masala', /garam masala/, [o('coriander, cumin and cardamom', [[4 / 7, 'ground coriander'], [2 / 7, 'ground cumin'], [1 / 7, 'ground cardamom']], 3, 0, 'ppg', { cui: 'in', has: /cumin|cardamom/, note: 'Best toasted whole, then ground.' }), o('cumin and allspice', [[3 / 4, 'ground cumin'], [1 / 4, 'ground allspice']], 2, 0, 'fn', { has: /cumin/ }), o('tikka masala powder', [[1, 'tikka masala powder']], 2, 2, 'ppg', { cui: 'in', dish: /chicken|lamb|beef|tikka/ }), o('sambar powder', [[1 / 2, 'sambar powder']], 1, 2, 'ppg', { cui: 'in', note: 'Hotter, so taste before adding more.' }), o('curry powder', [[null, 'curry powder']], 1, 0, 'ppg', { r: 'start with half, then taste', note: 'Add it early. It turns the dish yellow.' })], { rare: 1, never: 'chaat masala in cooked dishes' }),
+    e('curry powder', /curry powder/, [o('garam masala', [[null, 'garam masala']], 2, 1, 'cpp', { r: 'to taste', has: /garam masala/, note: 'Add a little turmeric for the colour.' })], { rare: 0 }),
+    e('asafoetida', /asaf(o)?etida|\bhing\b/, [o('garlic and onion powder', [[null, 'garlic powder and onion powder']], 3, 0, 'ppa', { r: 'a pinch of each, in equal parts', cui: 'in', note: 'No good if you avoid garlic and onion.' }), o('fenugreek seeds', [[null, 'fenugreek seeds']], 1, 2, 'ppa', { r: 'a pinch', cui: 'in' })], { rare: 2 }),
+    e('dried fenugreek leaves', /(kas[ou]+ri|dried) (methi|fenugreek)|fenugreek leaves|methi leaves/, [o('leave them out', [], 1, 0, 'moc', { note: 'Ministry of Curry says nothing replaces them well.' })], { rare: 2, never: 'fenugreek seeds, which taste quite different' }),
+    e('fenugreek seeds', /fenugreek|\bmethi\b/, [o('mustard seeds', [[1, 'mustard seeds']], 2, 1, 'bwl', { cui: 'in', has: /mustard seed/ })], { rare: 2 }),
+    e('mustard seeds', /mustard seeds?|\brai\b/, [o('dry mustard', [[3 / 4, 'dry mustard']], 2, 0, 'skr', { good: 'simmer marinate', bad: 'fry', note: 'Gives the flavour but not the pop.' })], { rare: 1 }),
+    e('dry mustard', /(dry|ground) mustard|mustard powder/, [o('prepared mustard', [[3, 'prepared mustard']], 3, 0, 'nms')], { rare: 0 }),
+    e('ajwain', /ajwain|carom/, [o('caraway seeds', [[1, 'caraway seeds']], 3, 1, 'csn')], { rare: 2 }),
+    e('nigella seeds', /nigella|kalonji/, [o('black sesame and cumin', [[null, 'black sesame seeds and cumin seeds']], 2, 1, 'csn', { r: 'a mix of both, to taste' })], { rare: 2 }),
+    e('amchur', /amch(u|oo)r|mango powder/, [o('lemon zest and sumac', [[null, 'lemon zest and sumac']], 2, 2, 'csn', { r: 'a mix of both, to taste' })], { rare: 2 }),
+    e('Indian bay leaf', /indian bay|tej ?patta/, [o('leave it out', [], 2, 0, 'skr'), o('a little cinnamon or an extra clove', [[null, 'a little cinnamon, or 1 extra clove']], 2, 0, 'skr', { r: 'a little' })], { rare: 2, never: 'the usual (laurel) bay leaf' }),
+    e('bay leaf', /bay lea/, [o('dried thyme', [['1/4 tsp', 'dried thyme']], 1, 0, 'bhg', { good: 'simmer' })], { rare: 0, count: 1 }),
+    e('cardamom', /carda?mo[mn]|elaichi/, [o('cinnamon', [[1, 'ground cinnamon']], 2, 0, 'fn', { good: 'baking', has: /cinnamon/ }), o('ground cloves', [[1 / 2, 'ground cloves']], 1, 0, 'fn'), o('ground ginger', [[null, 'ground ginger']], 1, 0, 'chb', { r: 'start with a third, then taste' })], { rare: 1 }),
+    e('cinnamon', /cinnamon|dalchini/, [o('cassia bark', [[1, 'cassia bark']], 3, 2, 'skr', { note: 'Swaps for cinnamon sticks.' }), o('allspice', [[1 / 4, 'ground allspice']], 2, 0, 'chb', { good: 'baking' }), o('nutmeg', [[1 / 4, 'ground nutmeg']], 2, 0, 'chb', { good: 'baking' })], { rare: 0 }),
+    e('cloves', /\bcloves?\b/, [o('allspice', [[null, 'ground allspice']], 3, 0, 'chb', { r: 'start with a third, then taste' }), o('cinnamon or nutmeg', [[null, 'ground cinnamon or nutmeg']], 1, 0, 'chb', { r: 'start with a third, then taste' })], { rare: 0, skip: /garlic/ }),
+    e('allspice', /allspice/, [o('cinnamon and cloves', [[1 / 2, 'ground cinnamon'], [1 / 2, 'ground cloves']], 3, 0, 'nms'), o('cinnamon, cloves and nutmeg', [[3 / 4, 'ground cinnamon'], [null, 'a pinch of ground cloves'], [null, 'a pinch of nutmeg']], 3, 0, 'fn')], { rare: 0 }),
+    e('nutmeg', /nutmeg/, [o('mace', [[1, 'ground mace']], 3, 1, 'fn'), o('allspice', [[1, 'ground allspice']], 2, 0, 'fn', { good: 'baking' }), o('cinnamon', [[1 / 2, 'ground cinnamon']], 1, 0, 'fn')], { rare: 0 }),
+    e('mace', /\bmace\b/, [o('nutmeg', [[null, 'ground nutmeg']], 3, 0, 'chb', { r: 'start with a third, then taste' }), o('allspice', [[null, 'ground allspice']], 2, 0, 'chb', { r: 'start with a third, then taste' })], { rare: 1 }),
+    e('ground ginger', /(ground|powdered|dry|dried) ginger|ginger powder|\bsaunth\b/, [o('fresh ginger', [[4, 'fresh ginger, grated']], 3, 0, 'skr', { good: 'simmer marinate fry', bad: 'baking' }), o('allspice, cinnamon or nutmeg', [[null, 'ground allspice, cinnamon or nutmeg']], 1, 0, 'chb', { r: 'start with a third, then taste', good: 'baking' })], { rare: 0 }),
+    e('fennel seeds', /fennel seeds?|\bsaunf\b/, [o('anise seeds', [[null, 'anise seeds']], 3, 1, 'chb', { r: 'slightly less' })], { rare: 1 }),
+    e('star anise', /star anise/, [o('anise seeds', [['1/2 tsp', 'anise seeds']], 3, 1, 'acs'), o('fennel seeds', [['1/4 tsp', 'fennel seeds']], 1, 1, 'acs')], { rare: 1, count: 1 }),
+    e('anise seeds', /ani(se)?seeds?|anise seeds?/, [o('fennel seeds', [[1, 'fennel seeds']], 3, 1, 'chb')], { rare: 1 }),
+    e('five-spice powder', /(five|5).?spice/, [o('garam masala', [[null, 'garam masala']], 2, 1, 'f5', { r: 'to taste', note: 'Misses the star anise.' }), o('allspice', [[null, 'ground allspice']], 1, 0, 'f5', { r: 'to taste' })], { rare: 1 }),
+    e('Sichuan pepper', /(sichuan|szechuan|szechwan) pepper/, [o('white peppercorns', [[1 / 2, 'white peppercorns']], 1, 1, 'atk', { cui: 'cn', note: 'You lose the numbing. The ratio comes from a five-spice recipe.' })], { rare: 2, star: /mapo|ma ?la|dan ?dan|chongqing/ }),
+    e('saffron', /saffron|\bkesar\b/, [o('turmeric', [[null, 'turmeric']], 1, 0, 'chb', { r: 'a small pinch', note: 'For colour only.' })], { rare: 2, star: /paella|risotto alla milanese|biryani/ }),
+    e('pumpkin pie spice', /pumpkin (pie )?spice/, [o('cinnamon, ginger, allspice and nutmeg', [[1 / 2, 'ground cinnamon'], [1 / 4, 'ground ginger'], [1 / 8, 'ground allspice'], [1 / 8, 'ground nutmeg']], 3, 0, 'nms')], { rare: 0 }),
+    e('apple pie spice', /apple pie spice/, [o('cinnamon, nutmeg and cardamom', [[1 / 2, 'ground cinnamon'], [1 / 4, 'ground nutmeg'], [1 / 8, 'ground cardamom']], 3, 0, 'nms')], { rare: 1 }),
+    e('Italian seasoning', /italian (seasoning|herbs)/, [o('basil, oregano and rosemary', [[1 / 3, 'dried basil'], [1 / 3, 'dried oregano'], [1 / 3, 'dried rosemary'], [null, 'a pinch of red pepper']], 3, 0, 'chb')], { rare: 0 }),
+    e('Cajun seasoning', /cajun/, [o('paprika, garlic, onion and three peppers', [[1 / 6, 'paprika'], [1 / 6, 'garlic powder'], [1 / 6, 'onion powder'], [1 / 6, 'black pepper'], [1 / 6, 'white pepper'], [1 / 6, 'cayenne']], 3, 0, 'chb')], { rare: 0 }),
+    e('garlic powder', /garlic powder/, [o('fresh garlic', [[null, 'garlic cloves']], 3, 0, 'nms', { r: '1 small clove for each 1/8 tsp', good: 'simmer fry', bad: 'baking' })], { rare: 0 }),
+    e('onion powder', /onion powder/, [o('fresh onion', [[4, 'onion, chopped']], 2, 0, 'nms', { good: 'simmer fry', bad: 'baking' })], { rare: 0 }),
+    e('kosher salt', /kosher salt/, [o('fine table salt', [[1 / 2, 'fine table salt']], 3, 0, 'fn')], { rare: 0 }),
+    e('table salt', /(table|fine|iodi[sz]ed) salt/, [o('kosher salt', [[3 / 2, 'kosher salt']], 3, 0, 'fn')], { rare: 0 }),
+    /* fresh herbs */
+    e('cilantro', /cilantro|coriander(?! (seed|powder))/, [o('parsley', [[1, 'parsley']], 2, 0, 'fn', { good: 'raw', has: /parsley/ }), o('basil', [[1, 'basil']], 1, 1, 'fn', { cui: 'th' }), dry()], { rare: 0, skip: /ground|seed|powder|root/ }),
+    e('basil', /\bbasil\b/, [o('oregano or thyme', [[1, 'oregano or thyme']], 2, 0, 'fn', { good: 'simmer' }), o('tarragon', [[1, 'tarragon']], 1, 1, 'fn'), dry()], { rare: 0 }),
+    e('parsley', /\bparsley\b/, [o('basil', [[1, 'basil']], 2, 0, 'fn'), o('chervil or celery leaf', [[1, 'chervil or celery leaves']], 2, 1, 'fn', { good: 'raw' }), dry()], { rare: 0 }),
+    e('thyme', /\bthyme\b/, [o('oregano, marjoram or basil', [[1, 'oregano, marjoram or basil']], 2, 0, 'fn'), o('rosemary', [[1, 'rosemary']], 1, 0, 'fn'), dry()], { rare: 0 }),
+    e('rosemary', /\brosemary\b/, [o('thyme', [[1, 'thyme']], 3, 0, 'fn', { has: /thyme/ }), dry()], { rare: 0 }),
+    e('oregano', /\boregano\b/, [o('thyme or basil', [[1, 'thyme or basil']], 2, 0, 'fn'), dry()], { rare: 0 }),
+    e('marjoram', /\bmarjoram\b/, [o('thyme, basil or sage', [[1, 'thyme, basil or sage']], 2, 0, 'fn'), o('oregano', [[1 / 2, 'oregano']], 2, 0, 'fn'), dry()], { rare: 0 }),
+    e('tarragon', /\btarragon\b/, [o('chervil', [[1, 'chervil']], 3, 2, 'fn'), o('basil', [[2, 'basil']], 1, 0, 'fn'), dry()], { rare: 0 }),
+    /* sauces */
+    e('hoisin sauce', /hoisin/, [o('soy sauce and honey', [[1, 'soy sauce'], [3 / 8, 'honey or molasses']], 2, 0, 'fn', { tags: 'soy gluten' }), o('barbecue sauce', [[1, 'barbecue sauce']], 1, 0, 'fn')], { rare: 1 }),
+    /* baking and thickening */
+    e('cake flour', /cake flour|pastry flour/, [o('all-purpose flour', [[7 / 8, 'all-purpose flour']], 3, 0, 'csu', { tags: 'gluten' })], { rare: 1 }),
+    e('self-rising flour', /self.rais|self.ris/, [o('all-purpose flour, baking powder and salt', [[1, 'all-purpose flour'], [1.25 / 48, 'baking powder'], [.25 / 48, 'salt']], 3, 0, 'csu', { tags: 'gluten' })], { rare: 1 }),
+    e('cornstarch', /corn ?starch|cornflour/, [o('arrowroot', [[1, 'arrowroot']], 3, 1, 'csu'), o('all-purpose flour', [[2, 'all-purpose flour']], 3, 0, 'csu', { tags: 'gluten' })], { rare: 0 }),
+    e('flour', /^(plain |all.purpose |white )?flour|all.purpose flour|plain flour/, [
+      o('cornstarch', [[1 / 2, 'cornstarch']], 3, 0, 'csu', { only: 'thicken', note: 'Gluten-free.' }), o('potato or rice starch', [[1 / 2, 'potato or rice starch']], 2, 1, 'csu', { only: 'thicken' }), o('whole wheat flour', [[1.5, 'whole wheat flour']], 1, 0, 'csu', { only: 'thicken', tags: 'gluten' }),
+      o('cake flour', [[9 / 8, 'cake flour']], 3, 1, 'csu', { only: 'baking', tags: 'gluten', dish: /cake|muffin/, notDish: /bread/ }), o('whole wheat flour', [[15 / 16, 'whole wheat flour']], 2, 0, 'csu', { only: 'baking', tags: 'gluten', dish: /bread|muffin/ }), o('rice flour', [[7 / 8, 'rice flour']], 1, 1, 'csu', { only: 'baking', note: 'No gluten, so it bakes up heavier.' })], { rare: 0 }),
+    e('baking powder', /baking powder/, [o('baking soda and cream of tartar', [[1 / 4, 'baking soda'], [1 / 2, 'cream of tartar'], [1 / 4, 'cornstarch']], 3, 0, 'csu')], { rare: 0 }),
+    e('breadcrumbs', /bread ?crumbs/, [o('cracker crumbs', [[3 / 4, 'cracker crumbs']], 3, 0, 'csu', { tags: 'gluten' }), o('rolled oats', [[2, 'rolled oats']], 1, 0, 'csu')], { rare: 0 }),
+    e('cocoa powder', /cocoa/, [o('unsweetened chocolate', [[null, 'unsweetened chocolate, melted']], 3, 1, 'csu', { r: '1 oz for every 3 tbsp cocoa, and use 1 tbsp less fat' })], { rare: 0 }),
+    e('unsweetened chocolate', /(unsweetened|baking) chocolate/, [o('cocoa and butter', [[null, 'cocoa powder and butter']], 3, 0, 'csu', { r: '3 tbsp cocoa and 1 tbsp butter for each oz', tags: 'dairy' })], { rare: 1 }),
+    e('semisweet chocolate', /(semi.?sweet|bittersweet|dark) chocolate/, [o('unsweetened chocolate and sugar', [[null, 'unsweetened chocolate and sugar']], 3, 1, 'csu', { r: '1 oz chocolate and 4 tsp sugar for every 1 2/3 oz' })], { rare: 0 }),
+    /* sweet */
+    e('brown sugar', /brown sugar/, [o('white sugar and molasses', [[1, 'white sugar'], [1 / 4, 'molasses']], 3, 0, 'csu'), o('white sugar', [[1, 'white sugar']], 2, 0, 'csu', { note: 'Loses the caramel flavour.' })], { rare: 0 }),
+    e('powdered sugar', /(powdered|icing|confectioner.*) sugar/, [o('granulated sugar', [[3 / 4, 'granulated sugar']], 2, 0, 'csu', { bad: 'baking' })], { rare: 0 }),
+    e('sugar', /^(white |granulated |caster )?sugar\b/, [o('brown sugar', [[1, 'brown sugar, packed']], 3, 0, 'csu'), o('honey', [[13 / 16, 'honey']], 2, 0, 'csu', { note: 'Use 3 tbsp less liquid per cup of honey.' }), o('maple syrup', [[3 / 4, 'maple syrup']], 2, 0, 'csu', { note: 'Use 3 tbsp less liquid per cup of sugar.' })], { rare: 0 }),
+    e('honey', /\bhoney\b/, [o('sugar and water', [[5 / 4, 'sugar'], [1 / 4, 'water']], 2, 0, 'csu')], { rare: 0 }),
+    e('corn syrup', /corn syrup/, [o('honey', [[1, 'honey']], 3, 0, 'csu'), o('sugar and water', [[1, 'sugar'], [1 / 4, 'water']], 2, 0, 'csu')], { rare: 0 }),
+    /* savoury pantry */
+    e('broth', /(broth|stock|bouillon)\b/, [o('bouillon and water', [[1, 'water'], [1 / 48, 'powdered broth base']], 3, 0, 'csu', { note: 'Salty, so go easy on other salt.', tags: 'meat' })], { rare: 0 }),
+    e('tomato passata', /passata|tomato pur[ée]e/, [o('canned tomatoes, blended', [[1, 'canned tomatoes, blended']], 3, 0, 'rtb', { tinned: 1 }), o('North American tomato sauce', [[1, 'plain canned tomato sauce']], 3, 0, 'rtb', { tinned: 1 })], { rare: 1, never: 'ketchup' }),
+    e('tomato sauce', /tomato sauce/, [o('tomato paste and water', [[3 / 8, 'tomato paste'], [1 / 2, 'water']], 3, 0, 'csu', { tinned: 1 })], { rare: 0 }),
+    e('canned tomatoes', /(canned|tinned|crushed|diced) tomato/, [o('fresh tomatoes, simmered', [[4 / 3, 'fresh tomatoes, diced and simmered 10 min']], 2, 0, 'csu', { good: 'simmer', bad: 'raw', months: M.tomato })], { rare: 0 }),
+    e('fresh tomatoes', /\btomato(es)?\b(?! paste)/, [o('canned tomatoes, drained', [[null, 'canned tomatoes, drained']], 2, 0, 'csu', { r: 'one 16 oz can for 2 cups chopped', good: 'simmer', bad: 'raw', tinned: 1 })], { rare: 0, months: M.tomato }),
+    e('mushrooms', /mushrooms?\b/, [o('dried mushrooms, soaked', [[null, 'dried mushrooms, soaked']], 3, 1, 'csu', { r: '3 oz dried plus 1 1/2 cups water for each lb', good: 'simmer', bad: 'raw' }), o('canned mushrooms, drained', [[null, 'canned mushrooms, drained']], 1, 0, 'csu', { r: 'one 8 oz can for each lb', bad: 'raw' })], { rare: 0 }),
+    e('Dijon mustard', /(dijon|prepared) mustard|^mustard$/, [o('dry mustard', [[1 / 3, 'dry mustard']], 2, 0, 'csu', { note: 'Add a splash of liquid.' })], { rare: 0 }),
+    e('Worcestershire sauce', /worcestershire/, [o('soy sauce, lemon juice and sugar', [[2 / 3, 'soy sauce'], [1 / 12, 'lemon juice'], [1 / 12, 'sugar'], [null, 'a dash of hot sauce']], 3, 0, 'fn', { tags: 'soy gluten' }), o('steak sauce', [[1, 'bottled steak sauce']], 2, 0, 'csu')], { rare: 0 }),
+    e('wine', /\bwine\b(?! vinegar)/, [o('water, lemon juice and sugar', [[13 / 16, 'water'], [3 / 16, 'lemon juice'], [1 / 16, 'sugar']], 2, 0, 'nd', { note: 'No alcohol.' })], { rare: 0 }),
+    e('mayonnaise', /mayo/, [o('plain yogurt or sour cream', [[1, 'plain yogurt or sour cream']], 2, 0, 'csu', { only: 'raw', tags: 'dairy' })], { rare: 0 }),
+    e('lemon juice', /lemon juice/, [o('vinegar', [[1 / 2, 'vinegar']], 2, 0, 'csu', { acid: 1 })], { rare: 0, acid: 1 }),
+    e('garlic', /\bgarlic\b(?! (powder|salt|chive))/, [o('garlic powder', [['1/8 tsp', 'garlic powder']], 2, 0, 'csu', { good: 'simmer marinate', bad: 'paste' })], { rare: 0, count: 1 }),
+    e('onion', /(^|yellow |white |brown |red )onions?\b(?! powder)/, [o('onion powder', [['1 tsp', 'onion powder']], 1, 0, 'csu', { good: 'marinate', note: 'Flavour only, no texture. For one small onion.' })], { rare: 0, count: 1 }),
+    e('fresh ginger', /ginger(?! (powder|ale))/, [o('ground ginger', [[1 / 24, 'ground ginger']], 2, 0, 'csu', { good: 'marinate simmer', bad: 'raw paste' })], { rare: 0, skip: /ground|powder/ }),
+    e('chives', /\bchives\b/, [o('green onion tops', [[1, 'green onion tops, finely chopped']], 3, 0, 'csu')], { rare: 0 }),
+    e('fresh herbs', /\b(parsley|coriander|cilantro|thyme|rosemary|oregano|sage|dill|mint|tarragon|basil)\b/, [o('the same herb, dried', [[1 / 3, 'the dried herb']], 2, 0, 'csu', { good: 'simmer', bad: 'raw' })], { rare: 0, skip: /dried|ground|seed|powder|root/ }),
+    /* meat and fat */
+    e('quick-cooking steak', /scotch fillet|rib ?eye|sirloin|tenderloin/, [o('sirloin or beef tenderloin', [[1, 'boneless sirloin or beef tenderloin']], 3, 1, 'rts', { tags: 'meat', good: 'fry' }), o('pork', [[1, 'pork, cut the same way']], 1, 0, 'rts', { tags: 'meat pork' })], { rare: 1, never: 'round, skirt, flat iron or hanger steak' }),
+    e('cooking oil', /(vegetable|canola|sunflower|neutral|cooking) oil/, [o('any neutral high-heat oil', [[1, 'neutral oil such as canola or avocado']], 3, 0, 'htk', { good: 'fry' }), o('melted butter', [[1, 'butter, melted']], 2, 0, 'csu', { tags: 'dairy' })], { rare: 0 }),
+    e('shortening', /shortening/, [o('butter', [[1, 'butter']], 3, 0, 'csu', { tags: 'dairy', note: 'Use 1/2 tsp less salt per cup.' }), o('lard', [[7 / 8, 'lard']], 3, 1, 'csu', { tags: 'meat pork' })], { rare: 0 }),
+    e('nuts', /\b(walnuts?|pecans?|almonds?|peanuts?|cashews?|hazelnuts?|nuts)\b(?! (butter|milk|oil|flour))/, [o('toasted rolled oats', [[1, 'rolled oats, toasted']], 1, 0, 'csu', { only: 'baking' })], { rare: 0, none: 'The lists only replace nuts in baked goods, with toasted oats.' })
+  ];
+  // spices are measured by the spoon, so their ratios read per tbsp and round to spoons people own
+  T.slice(T.findIndex(x => x.id === 'dried herbs'), T.findIndex(x => x.id === 'kosher salt')).forEach(x => x.opts.forEach(y => { y.sp = 1; }));
+  const AVOID = ['alcohol', 'dairy', 'fish', 'gluten', 'meat', 'nuts', 'pork', 'soy'];
+  const METHODS = { baking: 'baking', simmer: 'simmering', fry: 'frying', marinate: 'marinating', thicken: 'thickening', raw: 'raw or garnish', whip: 'whipping' };
+  const find = n => { const s = String(n || '').toLowerCase(); return s && !/^(rest of|a little|marinade left)/.test(s) ? T.find(x => x.id.toLowerCase() === s) || T.find(x => x.re.test(s) && !(x.skip && x.skip.test(s))) || null : null; };
+  const cuisine = t => [[/oyakodon|miso|teriyaki|udon|ramen|japan|dashi|mirin|sushi|donburi/, 'jp'], [/pad |thai|kra pao|tom |fish sauce|galangal/, 'th'], [/masala|tikka|butter chicken|dal|korma|indian|garam|turmeric/, 'in'], [/chinese|wok|oyster sauce|shaoxing/, 'cn'], [/korean|gochu|kimchi/, 'kr']].filter(x => x[0].test(t)).map(x => x[1]);
+  const BAKED = /\b(cakes?|cookies?|brownies?|muffins?|breads?|buns?|scones?|biscuits?|pancakes?|waffles?|pie|tart|loaf)\b/;
+  // Work out what happens to one ingredient by following it through the recipe's steps
+  function context(R, it) {
+    const path = []; let s = R.steps.find(x => x.id === it.into); while (s && !path.includes(s)) { path.push(s); s = R.steps.find(x => x.id === s.into); }
+    const say = x => `${x.do} ${x.detail} ${x.full}`.toLowerCase(), t = path.map(x => `${x.do} ${x.detail}`).join(' ').toLowerCase(), first = path[0] ? path[0].do.toLowerCase() : '', others = R.items.filter(x => x !== it).map(x => x.name.toLowerCase()), all = others.join(' | ') + ' | ' + it.name.toLowerCase();
+    const title = R.title.toLowerCase(), m = new Set(), bake = (/\b(bake|proof)\b/.test(t) || BAKED.test(title)) && /flour|almond meal|oats/.test(all);
+    if (bake) m.add('baking'); if (/simmer|boil|stew|brais|poach|steam|\bcook\b/.test(t)) m.add('simmer'); if (/fry|sear|saut|brown|toss|sizzle|grill|broil/.test(t)) m.add('fry');
+    if (/marinat|soak|brine/.test(t)) m.add('marinate'); if (/pound|grind|blend/.test(first)) m.add('paste'); if (/whip/.test(first)) m.add('whip');
+    if (/^(serve|top|garnish|finish|scatter|drizzle)/.test(first) || (!m.size && path.length)) m.add('raw');
+    if (!bake && m.has('simmer') && /flour|starch/.test(it.name.toLowerCase())) m.add('thicken');
+    return { name: it.name, amounts: it.amounts, title, methods: m, others, soda: /baking soda|bicarb/.test(all), cui: cuisine(title + ' ' + all), step: path[0] ? say(path[0]) : '' };
+  }
+  const inMonths = (r, m) => m >= r[0] && m <= r[1];
+  const spoons = a => a && a.q ? ({ tsp: 1, tbsp: 3, cup: 48, ml: .2, 'fl oz': 6 })[a.u] * a.q || null : null; // in teaspoons
+  function score(en, x, c, month) {
+    const why = [[W.base[x.close], ['', 'works in a pinch', 'a good match', 'the closest match'][x.close]]], add = (n, t) => n && why.push([n, t]), has = (s, m) => (s || '').split(' ').includes(m), ms = [...c.methods];
+    if (x.only && ms.length) add(W.method, `made for ${METHODS[x.only]}`);
+    else { const g = ms.find(m => has(x.good, m)), b = ms.find(m => has(x.bad, m)); if (b) add(W.wrongMethod, b === 'paste' ? 'poor choice for a pounded paste' : `poor choice for ${METHODS[b]}`); else if (g) add(W.method, `suits ${METHODS[g]}`); }
+    if (x.dish && x.dish.test(c.title)) add(W.dish, 'recommended for this kind of dish'); if (x.notDish && x.notDish.test(c.title)) add(W.wrongDish, 'not advised for this kind of dish');
+    if (x.cui && c.cui.some(k => has(x.cui, k))) add(W.cuisine, 'fits the cuisine');
+    if (x.has && c.others.some(n => x.has.test(n))) add(W.inRecipe, 'already in this recipe');
+    if (en.acid && c.soda && !x.acid) add(W.noAcid, 'not acidic enough for the baking soda');
+    add(W.rare[x.rare], RARE[x.rare]);
+    if (x.months) { const y = inMonths(x.months, month); add(y ? W.inSeason : W.offSeason, y ? 'in season locally' : 'not in season locally'); }
+    if (x.tinned && en.months && !inMonths(en.months, month)) add(W.tinnedNow, 'fresh ones are out of season');
+    const tsp = c.amounts?.map(spoons).find(Boolean); if (x.close < 3 && tsp && tsp <= 3) add(W.small, 'only a small amount is used');
+    if (en.star && en.star.test(c.title) && x.close < 3) add(W.star, 'this ingredient defines the dish');
+    return { ...x, why, score: Math.max(1, Math.min(99, why.reduce((t, w) => t + w[0], 0))) };
+  }
+  function suggest(c, { avoid = [], month = new Date().getMonth() + 1 } = {}) {
+    const en = find(c.name); if (!en) return { entry: null, list: [], dropped: [] };
+    const dropped = [], ms = [...c.methods], list = en.opts.filter(x => {
+      const bad = (x.tags || '').split(' ').filter(t => avoid.includes(t) || (t === 'fish' && avoid.includes('meat') && avoid.includes('fish')));
+      if (bad.length) { dropped.push(`${x.name} (${bad.join(', ')})`); return false; } return !(x.only && ms.length && !ms.includes(x.only));
+    }).map(x => score(en, x, c, month)).sort((a, b) => b.score - a.score);
+    return { entry: en, list, dropped, star: !!(en.star && en.star.test(c.title)) };
+  }
+  // Turn a swap's ratios into real amounts for this recipe
+  const FR = [0, 1 / 8, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 5 / 8, 2 / 3, 3 / 4, 7 / 8, 1];
+  const tidy = (a, sp) => { // to something a spoon or scale can measure
+    if (!a.q) return a; if (sp && a.u === 'tsp' && a.q >= .2) return { q: Math.round(a.q * 4) / 4, q2: a.q2 ? Math.round(a.q2 * 4) / 4 : null, u: 'tsp' }; const r = q => { if (!q) return q; if (RG.sys(a.u) === 'me') return q >= 10 ? Math.round(q) : +q.toFixed(1); const w = Math.floor(q); return w + FR.reduce((b, f) => Math.abs(q - w - f) < Math.abs(q - w - b) ? f : b, 0); };
+    return a.u === 'tsp' && a.q < .11 ? { q: null, q2: null, u: 'a pinch' } : { q: r(a.q), q2: r(a.q2), u: a.u };
+  };
+  function parts(en, x, amts) {
+    const has = (amts || []).filter(a => a.q), vol = has.find(a => ['tsp', 'tbsp', 'cup', 'fl oz', 'ml', 'l'].includes(a.u)), any = vol || has.find(a => RG.sys(a.u) !== 'n'), cnt = has.find(a => RG.sys(a.u) === 'n');
+    return x.parts.map(([f, name]) => {
+      if (f == null) return { name, amounts: [] };
+      if (typeof f === 'string') { const p = RG.parseAmounts(f)[0]; return { name, amounts: cnt ? [tidy(RG.nice({ q: p.q * cnt.q, q2: cnt.q2 ? p.q * cnt.q2 : null, u: p.u }))] : [] }; }
+      const src = f === 1 && x.parts.length === 1 ? has : any ? [any] : cnt && f === 1 ? [cnt] : [];
+      return { name, amounts: src.map(a => f === 1 ? { ...a } : tidy(RG.nice({ q: a.q * f, q2: a.q2 ? a.q2 * f : null, u: a.u }), x.sp)) };
+    });
+  }
+  const ratio = x => x.r || (x.sp && x.parts.length && !x.parts.some(p => typeof p[0] === 'string') ? x.parts.map(([f, n]) => f == null ? n : f === 1 ? `the same amount of ${n}` : f > 1 ? `${f} times as much ${n}` : `${RG.fmtAmt({ q: Math.round(f * 12) / 4, u: 'tsp' })} ${n} per tbsp`).join(', plus ') : '') || (x.parts.length ? x.parts.map(([f, n]) => typeof f === 'string' ? `${f} ${n} for each one` : f == null ? n : f === 1 ? `the same amount of ${n}` : `${RG.fmtAmt({ q: f * 48 >= 12 ? f : f * 48, u: f * 48 >= 12 ? 'cup' : 'tsp' })} ${n} per cup`).join(', plus ') : '');
+  return { T, SRC, W, AVOID, METHODS, find, context, suggest, parts, ratio, cuisine, RARE, BAKED };
+})();
+if (typeof module !== 'undefined') module.exports = SW;

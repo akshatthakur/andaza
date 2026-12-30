@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Andaza</title>
+<meta name="description" content="Turn any recipe into a grid you can follow at a glance, and find out what to use when you’ve run out of something.">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Andaza"><meta property="og:description" content="Turn any recipe into a grid you can follow at a glance, and find out what to use when you’ve run out of something."><meta property="og:type" content="website"><meta property="og:image" content="https://andaza.akshatthakur.com/card.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400&family=Roboto:wdth,wght@75..100,300..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--soft:light-dark(#666,#a3a3a3);--line:light-dark(#dcdcdc,#383838);--gap:light-dark(#f7f7f7,#191919);--accent:light-dark(#c2301c,#f0735c);--tin:#c2c6c9;--mono:"Roboto Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
+.band{padding:0 max(16px,calc((100vw - 1050px)/2))}
+h1,h2,h3,p{margin:0}h1,h2{line-height:1.08;letter-spacing:-.015em}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit;border-radius:0}
+button{min-height:44px;padding:0;border:0;background:none;cursor:pointer}button:hover{color:var(--accent)}button:disabled{opacity:.4;cursor:default}
+input,textarea,select{width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:1.5px solid var(--ink);background:transparent}select{background:var(--bg)}
+button.go{background:var(--ink);color:var(--bg);padding:0 18px;font-weight:500;border-radius:3px}button.go:hover{background:var(--accent);color:var(--bg)}
+a{color:inherit;text-decoration-color:var(--line);text-underline-offset:4px}a:hover{color:var(--accent)}
+.mono,h3{font:400 14px/1.6 var(--mono);color:var(--soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-top:20px!important}
+.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 24px}nav{display:flex;gap:22px}nav button{font-size:18px;color:var(--soft);border-block:2px solid transparent}nav [aria-current=page]{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}.logo small{font-weight:400;font-size:15px;color:var(--soft);letter-spacing:0}.hero{padding:clamp(30px,6vw,64px) 0 0;max-width:760px}#ask{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}#ask>textarea,#ask>.row,#ex{grid-column:1/-1}.tin{width:clamp(118px,33vw,200px);height:auto;display:block}@media(min-width:860px){#ask{grid-template-columns:minmax(0,1fr) 320px;column-gap:80px;grid-template-rows:1fr auto auto auto 1fr}#ask h1{align-self:end}#ask>textarea,#ask>.row,#ex{grid-column:1}.tin{width:320px;grid-column:2;grid-row:1/-1}}.hero h1{font-size:clamp(36px,8.4vw,68px);font-weight:700;letter-spacing:-.03em;margin-bottom:22px;text-wrap:balance}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em}.logo svg{width:36px;height:36px;border-radius:22%;background:var(--tin)}
+#q{display:block;resize:none;field-sizing:content;font-size:clamp(20px,4vw,27px);line-height:1.35;height:52px;min-height:52px;max-height:46vh;padding:6px 0 10px}#q::placeholder{color:var(--soft);opacity:1}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}#ask .row{margin-top:16px}
+#alt,.text{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#ex{color:var(--soft);display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin-top:12px}#ex button{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-weight:400}#ex button:hover{color:var(--accent)}
+#ex::before{content:"or start with"}
+#status{font-weight:400;margin-top:8px}#results{display:grid;margin:6px 0 0;padding:0;list-style:none;max-width:760px}
+#results li{margin:0}#results button{width:100%;text-align:left;padding:12px 0;line-height:1.35;border-top:1px solid var(--line);color:var(--soft)}#results b{display:block;font-weight:500;font-size:19px;color:var(--ink)}#results a{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--soft);text-decoration:none}#results a:hover b{color:var(--accent)}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="dabba" viewBox="0 0 100 100" overflow="visible"><circle cx="50" cy="50" r="50" fill="#a4a9ad"/><circle cx="50" cy="50" r="47.6" fill="var(--tin)"/><circle cx="50.00" cy="50.00" r="13.3" fill="#c2301c"/><circle cx="50.00" cy="20.50" r="13.3" fill="#2f2521"/><circle cx="75.55" cy="35.25" r="13.3" fill="#e5a00d"/><circle cx="75.55" cy="64.75" r="13.3" fill="#d2ae70"/><circle cx="50.00" cy="79.50" r="13.3" fill="#f3f0e8"/><circle cx="24.45" cy="64.75" r="13.3" fill="#6b4026"/><circle cx="24.45" cy="35.25" r="13.3" fill="#8f5e2e"/></symbol></svg>
+<header class="band"><div class="topbar"><div class="logo"><svg viewBox="40.54 29.7 35 35" aria-hidden="true"><use href="#dabba" width="100" height="100"/></svg>Andaza <small lang="hi">अंदाज़ा</small></div><nav><button id="nav-grid" aria-current="page">grid</button><button id="nav-swaps" aria-current="false">swaps</button></nav></div></header>
+<main><div id="tab-grid"><div class="band"><form id="ask" class="hero"><h1><label for="q">bring your own recipe.</label></h1>
+<svg class="tin" viewBox="0 0 100 100" aria-hidden="true"><use href="#dabba" width="100" height="100"/></svg>
+<textarea id="q" rows="1" placeholder="a dish, a link, or the whole thing"></textarea>
+<div class="row"><button class="go" id="go">make the grid</button></div><div id="ex"></div></form>
+<p id="status" role="status"></p><ul id="results"></ul></div>
+<style>
+#recipe{padding-top:26px;margin-top:40px;border-top:1px solid var(--line)}#title{font-size:clamp(32px,7vw,52px);font-weight:300;overflow-wrap:break-word}#title>span{display:inline-block}#src{margin-top:8px;overflow-wrap:anywhere}#src a{color:var(--accent);text-decoration:none}#src a:hover{text-decoration:underline}
+.tools{margin:12px 0 14px;gap:0 28px}.seg{display:flex;align-items:center;gap:18px}.seg output{font-weight:500;white-space:nowrap}
+#less,#more{width:44px;font-size:24px;font-weight:300;line-height:1}#less{margin-left:-15px;margin-right:-14px}#more{margin-left:-14px}
+[data-u]{color:var(--soft);border-bottom:2px solid transparent;border-top:2px solid transparent}[data-u][aria-pressed=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:0 18px;font:400 14px/1.6 var(--mono)}.acts button{font:inherit;color:var(--accent)}.acts button:hover{text-decoration:underline;text-underline-offset:4px}
+#wrap{overflow-x:auto}
+#grid{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);font:400 16px/1.24 Roboto,"Roboto Condensed","Arial Narrow",sans-serif;font-stretch:75%;min-width:100%}
+#grid>*{border:0;min-height:38px;margin:0;font-size:inherit;line-height:inherit;font-stretch:inherit;text-align:left;padding:8px 10px;background:var(--bg);color:var(--ink)}
+#grid .pre{grid-column:1/-1;text-align:center;background:var(--gap)}
+#grid .item{display:block;overflow-wrap:break-word}#grid .item b{font-weight:700}
+#grid .gap{background:var(--gap)}
+#grid .step{display:grid;place-items:center;align-content:center;text-align:center;padding:6px;line-height:1.18}
+#grid .step b{font-weight:inherit}#grid .step i{font:500 13px/19px Roboto,sans-serif;display:inline-block;width:20px;height:20px;border:1px solid;border-radius:50%;text-align:center}#grid .item em{font-style:normal;color:var(--accent)}.sw{width:13px;height:10px;margin-left:4px;color:var(--soft);vertical-align:-1px}#grid.lit>*{opacity:.22}#grid.lit>.near{opacity:1}#grid.lit>.cur{outline:3px solid var(--accent);outline-offset:-3px}#grid.lit>.cur:last-child{outline-color:var(--ink)}#grid>*{transition:opacity .15s}#grid .step small{font-size:14px;font-weight:400}
+#grid .step.v{gap:5px;padding:6px 2px;overflow:hidden}#grid .v span{writing-mode:vertical-rl;transform:rotate(180deg);display:block}#grid .v b::after{content:" "}
+#grid :focus-visible{outline-offset:-4px;z-index:1}
+#grid.edit button{box-shadow:inset 0 0 0 1.5px var(--accent)}
+@media(max-width:600px){#grid{font-size:15px}#grid>*{padding:6px 7px}#wrap{margin-inline:-8px}}
+.note{margin-top:14px;max-width:70ch}#flags ul{margin:4px 0 0;padding-left:20px}
+.sh{margin-top:26px}#full{list-style:none;margin:6px 0 0;padding:0;max-width:760px}#full li{display:grid;grid-template-columns:44px minmax(0,1fr);margin:0;border-top:1px solid var(--line);cursor:pointer;padding:9px 0}#full b{font-weight:700}#full button{align-self:start;min-height:28px;width:28px;border:1.5px solid var(--ink);border-radius:50%;font-size:14px;font-weight:500;line-height:1}#full li.cur button{background:var(--accent);border-color:var(--accent);color:var(--bg)}li{margin-bottom:8px}
+.amt{text-decoration:underline dotted var(--accent) 1.5px;text-underline-offset:4px;cursor:help}#tip{position:fixed;z-index:9;background:var(--ink);color:var(--bg);padding:6px 11px;border-radius:3px;font:500 15px/1.4 Roboto,sans-serif;max-width:min(320px,calc(100vw - 16px));white-space:pre-line;pointer-events:none;width:max-content}
+#bar{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:2px solid var(--ink);padding-block:12px calc(14px + env(safe-area-inset-bottom,0px))!important;max-height:52vh;overflow:auto}#b-t{font-size:21px;line-height:1.25}#b-t b{font-weight:700}#b-i{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:16px}#b-i li{margin:0}#b-i b{font-weight:700}#bar .row{justify-content:space-between}#bar .row:last-child{justify-content:flex-start;margin-top:8px}
+</style>
+<section class="band" id="recipe">
+<h2 id="title"></h2><p id="src" class="mono"></p>
+<div class="row tools" id="view"><div class="seg" role="group" aria-label="servings"><button id="less" aria-label="fewer">−</button><output id="amt"></output><button id="more" aria-label="more">+</button></div>
+<div class="seg" role="group" aria-label="units"><button data-u="both">both</button><button data-u="us">us</button><button data-u="me">metric</button></div>
+<div class="acts"><button id="cook">cook</button><button id="edit">edit</button><button id="save" hidden>save</button><button id="link" hidden>copy link</button><button id="pdf" hidden>pdf</button><button id="png" hidden>image</button></div></div>
+<div class="row tools" id="editing" hidden><button class="go" id="done">done</button><div class="acts"><button id="undo">undo</button><button id="addi">add ingredient</button><button id="adds">add last step</button><button id="meta">title and prep</button></div></div>
+<p id="said" role="status" class="note" style="margin:0 0 8px"></p>
+<div id="wrap"><div id="grid"></div></div>
+<p class="note" id="scaled" hidden>Times, temperatures and pan sizes are still for the original batch.</p>
+<div class="note" id="flags" hidden></div>
+<h3 class="sh">// steps</h3><ol id="full"></ol>
+</section>
+<style>
+#saved{margin-top:36px}#saved>*{max-width:760px}#saved h2{font-size:34px;font-weight:300;margin-bottom:8px}#list{list-style:none;padding:0;margin:0}
+#list li{display:flex;gap:16px;margin:0;border-top:1px solid var(--line);align-items:center}#list .open{flex:1;text-align:left;padding:10px 0;line-height:1.3;font-size:19px;font-weight:500}#list small{display:block;font:400 14px/1.6 var(--mono);color:var(--soft)}#list .text{font:400 14px var(--mono);color:var(--soft)}
+footer{margin-top:48px;padding-block:20px 36px!important;color:var(--soft);font-size:15px}
+dialog{border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));padding:22px;max-height:90vh;overflow:auto}dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog form{display:grid;gap:14px}dialog h3{font:700 24px/1.15 Roboto,sans-serif;color:var(--ink)}dialog label{display:grid;font-size:14px;color:var(--soft)}dialog label>*{color:var(--ink);font-size:17px}dialog .row{margin-top:4px}
+dialog{width:min(560px,calc(100vw - 24px))}dialog form>*{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;font-size:15px}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.swaps{list-style:none;padding:0;margin:6px 0}.swaps li{border-top:1px solid var(--line);padding:12px 0;margin:0}.swaps .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}h4{margin:0;font-size:19px;font-weight:500;line-height:1.25}.swaps p b{font-weight:700}.fit{font-weight:800;font-size:22px;line-height:1}.swaps li:first-child .fit{color:var(--accent)}.swaps .go{margin-top:8px;min-height:40px}
+.why{display:flex;flex-wrap:wrap;gap:0 14px;font-size:15px;color:var(--soft)}.why .neg{color:var(--accent)}.warn{font-weight:500}
+#swapf{display:grid;gap:18px}#swapf .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 24px}#swapf label{font-size:15px;color:var(--soft)}#swapf label input{color:var(--ink);display:block}#s-i{font-size:clamp(20px,4vw,27px);height:56px}#s-ex{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--soft);align-items:center}#s-ex button{color:var(--ink);font-weight:400}#s-out{max-width:760px;margin-top:22px}#s-src{margin-top:26px;max-width:760px}
+</style>
+<section class="band" id="saved" hidden><h2>saved</h2><p id="none">Nothing yet. Anyone you share this page with sees what you save here.</p><ul id="list"></ul></section></div>
+<div id="tab-swaps" class="band" hidden><form id="swapf" class="hero"><h1 style="margin-bottom:0"><label for="s-i" style="font-size:inherit;color:inherit">what are you out of?</label></h1>
+<input id="s-i" list="s-list" autocomplete="off" placeholder="an ingredient"><datalist id="s-list"></datalist>
+<div id="s-ex">or start with <button type="button" class="text" data-v="ground cumin|1 tsp|butter chicken|garam masala, ground coriander, turmeric">ground cumin</button><button type="button" class="text" data-v="mirin|2 tbsp|teriyaki salmon|soy sauce, sake, sugar">mirin</button><button type="button" class="text" data-v="buttermilk|1 cup|pancakes|flour, baking soda, eggs, butter">buttermilk</button><button type="button" class="text" data-v="holy basil|1 1/2 cups|pad kra pao|chicken, garlic, thai chilies">holy basil</button><button type="button" class="text" data-v="eggs|2|brownies|flour, cocoa, butter, sugar">eggs</button></div>
+<div class="two"><label>how much<input id="s-a" autocomplete="off" placeholder="2 tbsp"></label><label>what you’re making<input id="s-d" autocomplete="off" placeholder="teriyaki salmon"></label></div>
+<label>what else is in it<input id="s-o" autocomplete="off" placeholder="soy sauce, ginger, sugar"></label>
+<div><p class="mono">how it’s cooked</p><div class="chips" id="s-m"></div></div><div><p class="mono">leave out anything with</p><div class="chips" id="s-av"></div></div></form>
+<div id="s-out"><div id="s-r" aria-live="polite"></div></div><p class="mono" id="s-src"></p></div></main>
+<footer class="band">created by <a href="https://www.akshatthakur.com/">Akshat Thakur</a></footer>
+<section id="bar" class="band" aria-label="cook mode" hidden><div class="row"><span class="mono" id="b-n"></span><button type="button" class="text" id="b-x">close</button></div><p id="b-t"></p><p id="b-f"></p><ul id="b-i"></ul><div class="row"><button type="button" class="go" id="b-next">next</button><button type="button" class="text" id="b-prev">back</button></div></section>
+<div id="tip" role="tooltip" hidden></div>
+<dialog id="dlg"></dialog>
+<script src="grid.js"></script><script src="examples.js"></script><script src="swaps.js"></script><script src="parse.js"></script><script src="host.js"></script><script src="app.js"></script>
+</body></html>
