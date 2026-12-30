@@ -36,7 +36,7 @@ Notes
 `;
 
 test('footnote markers stay out of the grid', () => {
-  const r = RP.parse(text), names = r.ingredients.map(x => x.name); assert.equal(r.warn.length, 0); assert.equal(names.length, 11);
+  const r = RP.parse(text), names = r.ingredients.map(x => x.name); assert.deepEqual(r.warn, ['The steps never mention the salt and white pepper. Season as you go.']); assert.equal(names.length, 11); assert.equal(r.notes[0].of, 'dried rice noodles');
   assert.ok(!/[*†¹[\]]|notes?\b/i.test(names.join() + r.steps.map(s => s.full).join()), names.join());
   for (const n of ['dried rice noodles', 'boneless chicken thighs, sliced', 'soy sauce', 'oyster sauce', 'bean sprouts, optional']) assert.ok(names.includes(n), n);
 });
@@ -94,4 +94,50 @@ test('an ingredient used twice never breaks the page', () => {
 test('water for the rice is its own pot', () => {
   const r = RP.parse('Biryani\nIngredients\nMarinade:\n1/2 cup yoghurt\n1/2 cup water\nMain:\n1 lb chicken thighs\nRice:\n2 cups rice\n1 tbsp salt\nInstructions\nMarinade:\n1. Mix marinade in a pot. Add chicken and marinade 20 minutes.\nRice:\n2. Bring 3 litres water to the boil, add salt, then rice. Boil for 4 minutes, drain and set aside.\nMain:\n3. Place pot with chicken onto a stove over medium heat and cook for 5 minutes. Top with the rice and steam for 25 minutes.');
   const n = Object.fromEntries(r.ingredients.map(x => [x.id, x.name])), s = r.steps.find(x => /litres/.test(x.full)); assert.ok(s.uses.every(u => ['rice', 'salt'].includes(n[u]))); assert.deepEqual(r.warn, []);
+});
+test('two amounts of the same thing go where they belong', () => {
+  const r = RP.parse(`Mapo Tofu
+Serves 4
+Ingredients
+1 tbsp Sichuan peppercorns
+Blanched tofu:
+600 g silken tofu
+2 1/2 cups water
+1 tsp salt
+1/2 tsp dark soy sauce
+Golden pork:
+1 tbsp canola oil
+100 g pork mince
+1 tsp light soy sauce
+Mapo tofu:
+1/4 cup canola oil
+2 tbsp garlic
+1 tbsp black beans
+1 tsp light soy sauce
+2 tsp chilli powder
+1 tsp white sugar
+1 green onion
+3/4 cup beef stock
+1 tsp sesame oil
+Cornflour slurry:
+2 tsp cornflour
+1/4 cup water
+Serving:
+White rice
+Instructions
+1. Toast peppercorns – In a small skillet over medium heat, toast the peppercorns for 2 minutes. Grind and set aside.
+2. Blanch – Bring the water, dark soy and salt to a boil in a large saucepan. Add the tofu and simmer for 3 minutes. Scoop the tofu out into a bowl.
+3. Cook golden pork – Heat the oil in a wok over high heat. Cook pork until browned. Add the light soy sauce and stir, then remove the pork into a bowl.
+4. Sauté – Add the oil into the wok. Cook the garlic for 90 seconds. Add black beans and chilli powder and cook for 3 minutes.
+5. Simmer – Add the beef stock and light soy. Add the tofu and simmer gently for 10 minutes.
+6. Cornflour slurry – Mix the water and cornflour together.
+7. Thicken sauce – Add the sugar and pork mince. Pour the cornflour slurry all over then gently stir.
+8. Finish – Stir in most of the green onion and sesame oil. Serve over rice.
+`), at = (name, q) => { const i = r.ingredients.find(x => x.name === name && x.amounts[0].q === q); return r.steps.find(x => x.uses.includes(i.id)).full; }; assert.deepEqual(r.warn, []);
+  assert.match(at('water', .25), /cornflour/); assert.match(at('water', 2.5), /boil/); assert.match(at('canola oil', 1), /pork/); assert.match(at('canola oil', .25), /garlic/); assert.match(at('dark soy sauce', .5), /boil/);
+});
+test('versions of a dish are a choice, and typos still match', () => {
+  const t = 'Ramen\nIngredients\nBroth:\n2 chicken carcassess\n8 cups water\nShio tare:\n2 tbsp sake\n1 tbsp salt\nMiso tare:\n1/2 cup miso paste\n1 tbsp mirin\nInstructions\nBroth:\n1. Simmer the carcasses in the water for 3 hours, then strain.\nShio tare:\n2. Combine all ingredients. Place 2 tbsp in a ramen bowl. Pour 2 cups of broth into the ramen bowl and stir.\nMiso tare:\n3. Combine all ingredients. Place 2 tbsp in a ramen bowl. Pour 2 cups of broth into the ramen bowl and stir.';
+  const a = RP.parse(t), b = RP.parse(t, 'Miso tare'), n = r => r.ingredients.map(x => x.name); assert.deepEqual(a.pick, { list: ['Shio tare', 'Miso tare'], on: 'Shio tare' }); assert.ok(n(a).includes('salt') && !n(a).includes('miso paste')); assert.ok(n(b).includes('miso paste') && !n(b).includes('salt')); assert.deepEqual(a.warn, []);
+  const l = RP.parse('Lasagne\nIngredients\nMeat sauce:\n1 lb beef\n1 onion\nWhite sauce:\n2 cups milk\n1/4 cup flour\nInstructions\nMeat sauce:\n1. Brown the beef with the onion and simmer for 20 minutes until thick.\nWhite sauce:\n2. Whisk the milk and flour and simmer for 5 minutes until thick.'); assert.equal(l.pick, null);
 });

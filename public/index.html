@@ -46,7 +46,7 @@ header{padding-top:20px!important}
 #recipe{padding-top:26px;margin-top:40px;border-top:1px solid var(--line)}#title{font-size:clamp(32px,7vw,52px);font-weight:300;overflow-wrap:break-word}#title>span{display:inline-block}#src{margin-top:8px;overflow-wrap:anywhere}#src a{color:var(--accent);text-decoration:none}#src a:hover{text-decoration:underline}
 .tools{margin:12px 0 14px;gap:0 28px}.seg{display:flex;align-items:center;gap:18px}.seg output{font-weight:500;white-space:nowrap}
 #less,#more{width:44px;font-size:24px;font-weight:300;line-height:1}#less{margin-left:-15px;margin-right:-14px}#more{margin-left:-14px}
-[data-u]{color:var(--soft);border-bottom:2px solid transparent;border-top:2px solid transparent}[data-u][aria-pressed=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+[data-u],[data-pick]{color:var(--soft);border-bottom:2px solid transparent;border-top:2px solid transparent}[data-u][aria-pressed=true],[data-pick][aria-pressed=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:0 18px;font:400 14px/1.6 var(--mono)}.acts button{font:inherit;color:var(--accent)}.acts button:hover{text-decoration:underline;text-underline-offset:4px}
 #wrap{overflow-x:auto}
 #grid{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);font:400 16px/1.24 Roboto,"Roboto Condensed","Arial Narrow",sans-serif;font-stretch:75%;min-width:100%}
@@ -66,7 +66,7 @@ header{padding-top:20px!important}
 #bar{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:2px solid var(--ink);padding-block:12px calc(14px + env(safe-area-inset-bottom,0px))!important;max-height:52vh;overflow:auto}#b-t{font-size:21px;line-height:1.25}#b-t b{font-weight:700}#b-i{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:16px}#b-i li{margin:0}#b-i b{font-weight:700}#bar .row{justify-content:space-between}#bar .row:last-child{justify-content:flex-start;margin-top:8px}
 </style>
 <section class="band" id="recipe">
-<h2 id="title"></h2><p id="src" class="mono"></p>
+<h2 id="title"></h2><p id="src" class="mono"></p><div class="seg" id="pick" role="group" aria-label="version" style="flex-wrap:wrap;margin-top:12px" hidden></div>
 <div class="row tools" id="view"><div class="seg" role="group" aria-label="servings"><button id="less" aria-label="fewer">−</button><output id="amt"></output><button id="more" aria-label="more">+</button></div>
 <div class="seg" role="group" aria-label="units"><button data-u="both">both</button><button data-u="us">us</button><button data-u="me">metric</button><button data-u="eye">by eye</button></div>
 <div class="acts"><button id="cook">cook</button><button id="edit">edit</button><button id="save" hidden>save</button><button id="link" hidden>copy link</button><button id="pdf" hidden>pdf</button><button id="png" hidden>image</button><button id="to-eye">by eye guide</button><button id="to-rescue">rescue</button></div></div>

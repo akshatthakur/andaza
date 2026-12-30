@@ -121,7 +121,7 @@ const RG = (() => {
       if (o.name) { items.push(o); at[i.id] = o; }
     }
     (Array.isArray(j.steps) ? j.steps : []).forEach((s, n) => {
-      const o = { id: 's' + (n + 1), do: str(s.do, 40) || 'mix', detail: str(s.detail, 60), full: str(s.full, 600), into: null };
+      const o = { id: 's' + (n + 1), do: str(s.do, 40) || 'mix', detail: str(s.detail, 60), full: str(s.full, 1800), into: null };
       for (const u of Array.isArray(s.uses) ? s.uses : []) {
         const p = at[u]; if (!p) continue; // only ingredients and earlier steps exist here, so no loops
         if (!p.into) p.into = o.id;

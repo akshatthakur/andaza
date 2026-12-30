@@ -58,13 +58,14 @@ function ramp(t) {
 function show() {
   ramp(R.title);
   const s = R.source; $('src').innerHTML = s.url ? `From <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name || new URL(s.url).hostname)}</a>` : esc(s.name);
+  $('pick').hidden = !R.pick; $('pick').innerHTML = R.pick ? R.pick.list.map(p => `<button data-pick="${esc(p)}" aria-pressed="${p === R.pick.on}">${esc(p.toLowerCase())}</button>`).join('') : '';
   const y = R.yield; $('amt').textContent = y.q ? `${+(y.q * k).toFixed(1)} ${y.u && !/^servings?$/i.test(y.u) ? y.u : +(y.q * k).toFixed(1) === 1 ? 'serving' : 'servings'}` : k === 1 ? 'full batch' : k === .5 ? 'half batch' : `${k} batches`;
   $('less').disabled = y.q ? y.q * k <= 1 : k <= .5; $('scaled').hidden = k === 1; $('eyenote').hidden = units !== 'eye'; $('eyenote').textContent = 'Hands and mugs vary, so taste as you go.' + (AN.baked ? ' Flour, yeast and baking powder still need measuring.' : '');
   document.querySelectorAll('[data-u]').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === units));
   $('view').hidden = edit; $('editing').hidden = !edit; $('undo').disabled = !hist.length;
   $('save').hidden = $('link').hidden = !db; $('link').hidden ||= !PAGE; $('pdf').hidden = $('png').hidden = !dl;
   $('save').textContent = id ? 'save changes' : 'save';
-  const f = RG.checks(R), ul = (h, l) => l?.length ? `<h3>// ${h}</h3><ul>${l.map(x => `<li>${esc(x[0].toUpperCase() + x.slice(1))}</li>`).join('')}</ul>` : ''; $('flags').innerHTML = ul('amounts that don’t add up in the original', f) + (R.auto ? '<h3>// worth a look</h3><p>The steps were worked out automatically, so check them against the original before you cook.' + (R.warn?.length ? ' ' + esc(R.warn.join(' ')) : '') + '</p>' : ''); $('flags').hidden = !$('flags').innerHTML;
+  const f = RG.checks(R), ul = (h, l) => l?.length ? `<h3>// ${h}</h3><ul>${l.map(x => `<li>${esc(x[0].toUpperCase() + x.slice(1))}</li>`).join('')}</ul>` : ''; $('flags').innerHTML = ul('amounts that don’t add up in the original', f) + (R.auto ? '<h3>// worth a look</h3><p>The steps were worked out automatically, so check them against the original before you cook.' + (R.warn?.length ? ' ' + esc(R.warn.join(' ')) : '') + '</p>' : '') + (R.notes?.length ? '<h3>// notes from the recipe</h3><ul>' + R.notes.map(n => `<li>${n.of ? `<b>${esc(n.of)}</b>: ` : ''}${esc(n.text)}</li>`).join('') + '</ul>' : ''); $('flags').hidden = !$('flags').innerHTML;
   $('full').innerHTML = R.steps.map((s, i) => `<li data-s="${i}"><button aria-label="show step ${i + 1}">${i + 1}</button><p><b>${esc(s.do)}</b>${s.detail ? `, ${mark(s.detail, s)}` : ''}${s.full ? `<br>${mark(s.full, s)}` : ''}</p></li>`).join('');
   if (cook != null) bar();
   draw(); keep();
@@ -293,11 +294,12 @@ const label = () => { $('go').textContent = LABEL[kind($('q').value)]; };
 const clearAsk = () => { status(''); $('results').innerHTML = ''; $('q').value = ''; label(); };
 const go2 = (r, i) => { clearAsk(); pending = null; load(r, i || null); $('recipe').scrollIntoView({ block: 'start' }); };
 const out2 = l => l.map(([t, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)}</b>${n ? esc(n) : ''}</a></li>`).join('');
-function fromText(t) {
-  let j = null; try { j = RP.parse(t); } catch (e) { console.error(e); } const r = j && RG.normalise(j);
+function fromText(t, want) {
+  let j = null; try { j = RP.parse(t, want); } catch (e) { console.error(e); } const r = j && RG.normalise(j);
   if (!r) { status('I couldn’t find both ingredients and steps in that. Paste the ingredient list and the method, each on its own lines.'); return false; }
-  if (pending) r.source = { name: pending.host, url: pending.url }; r.auto = true; r.warn = j.warn; go2(r);
+  if (pending) r.source = { name: pending.host, url: pending.url }; r.auto = true; r.warn = j.warn; if (j.notes.length) r.notes = j.notes; if (j.pick) r.pick = { ...j.pick, text: t }; go2(r);
 }
+$('pick').onclick = e => { const p = e.target.closest('[data-pick]')?.dataset.pick; if (!p || !R.pick || p === R.pick.on) return; const s = R.source, i = R.pick.list.indexOf(p); pending = null; fromText(R.pick.text, p); R.source = s; show(); $('pick').children[i]?.focus(); };
 function fromLink(u) {
   const [hit, hid] = known(u.href); if (hit) return go2(hit, hid); if (VIDEO.test(u.hostname)) return status('Videos aren’t supported. If the recipe is in the caption, paste that text here.');
   if (HOST.read) return readLink(u);
@@ -308,7 +310,7 @@ function find(t) {
   $('results').innerHTML = sites(q);
 }
 const WHY = { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.', members: 'That recipe is for members of the site, so I haven’t copied it. If you’re a member, you can still use it here.', down: 'I couldn’t open that page.' };
-const asText = j => [j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...(n => j.steps.map(x => /:$/.test(x) && x.length < 60 ? x : `${++n}. ${x}`))(0)].filter(Boolean).join('\n');
+const asText = j => [j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...(n => j.steps.map(x => /:$/.test(x) && x.length < 60 ? x : `${++n}. ${x}`))(0), ...(j.notes?.length ? ['Notes', ...j.notes] : [])].filter(Boolean).join('\n');
 const sites = q => out2([['Just One Cookbook', 'https://www.justonecookbook.com/?s=' + q, 'japanese'], ['RecipeTin Eats', 'https://www.recipetineats.com/?s=' + q, 'a bit of everything'], ['Hot Thai Kitchen', 'https://hot-thai-kitchen.com/?s=' + q, 'thai'], ['the whole web', 'https://duckduckgo.com/?q=' + q + '+recipe', '']]);
 Object.assign(AN, { kind, asUrl, WHY, asText, known: t => known(t)[0], video: u => VIDEO.test(u.hostname), sites: t => sites(encodeURIComponent(t.trim())) });
 // links and search, where the page has a server to fetch for it

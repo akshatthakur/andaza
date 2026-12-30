@@ -17,6 +17,10 @@ test('keeps the headings that split a recipe into parts', () => {
   const r = extract(html(card)); assert.deepEqual(r.ingredients, ['Dashi:', '10 g kelp', '6 cups water', 'Miso tare:', '2 tbsp miso', '1 tbsp mirin']); assert.deepEqual(r.steps, ['Dashi:', 'Soak all the ingredients.']);
   assert.equal(extract(html(card.replace('kelp', 'something else'))).ingredients.length, 4);
 });
+test('reads the numbered notes', () => {
+  const ld = JSON.stringify({ '@type': 'Recipe', name: 'Curry', recipeIngredient: ['1 potato *4', '1 onion'], recipeInstructions: ['Cook it all.'] }), page = `<script type="application/ld+json">${ld}</script><div class="wprm-recipe-notes-container"><h3>Notes</h3><div class="wprm-recipe-notes"><span style="display: block;">*4 About 300g.</span><div class="wprm-spacer"></div><span style="display: block;">*5 Waxy ones.</span></div></div><div class="wprm-nutrition-label-container">Calories: 500</div>`;
+  assert.deepEqual(extract(page).notes, ['*4 About 300g.', '*5 Waxy ones.']);
+});
 test('refuses private and odd addresses', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.1.1', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fe80::1', 'fd00::1', '64:ff9b::7f00:1', '2002:7f00:1::']) assert.ok(isPrivate(ip), ip);
   for (const ip of ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946']) assert.ok(!isPrivate(ip), ip);
