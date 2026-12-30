@@ -10,7 +10,8 @@ $('to-eye').onclick = () => { AN.tab('eye'); scrollTo(0, 0); }; $('to-rescue').o
 
 /* recipes the tools can use: the open one, saved ones, recent ones, then the examples */
 let recent = read('rg-recent', []).filter(r => r?.items && r?.steps && r?.title);
-AN.on.load = R => { if (AN.EX.some(x => x.title === R.title)) return; recent = [JSON.parse(JSON.stringify(R)), ...recent.filter(x => x.title !== R.title)].slice(0, 8); write('rg-recent', recent); };
+const remember = R => { if (AN.EX.some(x => x.title === R.title)) return; recent = [JSON.parse(JSON.stringify(R)), ...recent.filter(x => x.title !== R.title)].slice(0, 8); write('rg-recent', recent); };
+AN.on.load = remember;
 const all = () => { const out = [], seen = new Set(), add = (R, id) => { if (R && !seen.has(R.title)) { seen.add(R.title); out.push({ R, id }); } }; add(AN.R); AN.rows.forEach(x => add(x.recipe, x.id)); recent.forEach(x => add(x)); AN.EX.forEach(x => add(x)); return out; };
 
 /* pantry */
@@ -40,6 +41,28 @@ function chart(p, L) { // the last two and a half hours at most; anything earlie
   const from = Math.max(p.start, -150), W = -from, x = m => ((Math.max(m, from) - from) / W * 100).toFixed(2), lanes = L.map((R, r) => { const rows = []; const bars = p.list.filter(t => t.r === r && t.end > from).map(t => { let i = rows.findIndex(e => e <= t.start); if (i < 0) i = rows.push(0) - 1; rows[i] = t.end; const w = (m, n, o) => `<i style="left:${x(m)}%;width:${(x(n) - x(m)).toFixed(2)}%;top:${26 + i * 20}px;background:${col(r)};opacity:${o}"></i>`, h = t.start + t.hands; return (t.hands < t.len ? w(t.start, t.end, .35) : '') + (h > from ? w(t.start, h, 1) : ''); }); return `<div class="lane" style="height:${32 + rows.length * 20}px"><span>${esc(R.title)}</span>${bars.join('')}</div>`; }).join('');
   const c = m => KT.clock(at(), m).t.replace(' ', ''); return `<div class="lanes" aria-hidden="true">${lanes}<div class="ticks mono"><span>${c(from)}</span><span>${c(from / 2)}</span><span>${c(0)}</span></div></div>`;
 }
+// add a recipe without leaving: pasted, by link, or from a search
+let job = 0, credit = null;
+const told = m => $('t-s').textContent = m || '', listed = h => $('t-l2').innerHTML = h || '';
+function join(R) { remember(R); T.pick = [...(T.pick || []).filter(t => t !== R.title), R.title].slice(-5); delete T.over[R.title]; $('t-q').value = ''; credit = null; told(`Added ${R.title}.`); listed(); timeline(); }
+function fromText(t, src) { let j = null; try { j = RP.parse(t); } catch {} const R = j && RG.normalise(j); if (!R) return false; if (src) R.source = src; R.auto = true; R.warn = j.warn; join(R); return true; }
+async function fromLink(u) {
+  const hit = AN.known(u.href); if (hit) return join(hit); if (AN.video(u)) return told('Videos aren’t supported. If the recipe is in the caption, paste that text here.');
+  const name = u.hostname.replace(/^www\./, ''), ask = why => { credit = { name, url: u.href }; $('t-q').value = ''; told(`${why} Copy the ingredients and steps from ${name} and paste them here.`); listed(`<li><a href="${esc(u.href)}" target="_blank" rel="noopener"><b>open the page</b></a></li>`); };
+  if (!HOST.read) return ask('I can’t open pages from here yet.');
+  const me = ++job; listed(); told(`Reading ${name}…`); const j = await HOST.read(u.href).catch(() => ({ error: 'down' })); if (me !== job) return;
+  if (j.error) return ask(AN.WHY[j.error] || AN.WHY.down); if (!fromText(AN.asText(j), { name: j.site || name, url: j.url || u.href })) ask('I couldn’t work out the steps on that page.');
+}
+async function look(q) {
+  const hit = AN.known(q) || all().find(x => low(x.R.title) === low(q))?.R; if (hit) return join(hit);
+  if (!HOST.search) { told('Pick a recipe, then paste it here.'); return listed(AN.sites(q)); }
+  const me = ++job; listed(); told('Searching…'); const l = await HOST.search(q).catch(() => null); if (me !== job) return;
+  told(!l ? 'Search isn’t answering right now. Paste a recipe or a link instead.' : l.length ? '' : 'Nothing found. Try fewer words, or paste a recipe or a link.'); listed((l || []).slice(0, 6).map(x => `<li><button type="button" data-u="${esc(x.url)}"><b>${esc(x.title)}</b>${esc(x.site)}</button></li>`).join(''));
+}
+const addDish = () => { const t = $('t-q').value, m = AN.kind(t); if (!m) return $('t-q').focus(); if (m === 'link') return fromLink(AN.asUrl(t)); if (m === 'text') { if (!fromText(t, credit)) told('I couldn’t find both ingredients and steps in that. Paste the ingredient list and the method, each on its own lines.'); return; } look(t.trim()); };
+$('t-f').onsubmit = e => { e.preventDefault(); addDish(); };
+$('t-q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && AN.kind($('t-q').value) !== 'text') { e.preventDefault(); addDish(); } };
+press('t-l2', d => { if (d.u) fromLink(new URL(d.u)); });
 const at = () => { const [h, m] = T.at.split(':').map(Number); return h * 60 + m; };
 function timeline() {
   const A = all(), names = A.map(x => x.R.title); T.pick = (T.pick || [AN.R.title]).filter(t => names.includes(t)); write('rg-time', T);
@@ -89,4 +112,5 @@ press('r-p', d => { Q.id = Q.id === d.p ? '' : d.p; rescue(); }); press('r-c', d
 
 const DRAW = { pantry, timeline, eye: byEye, rescue }; let open = 'grid';
 AN.on.tab = t => { open = t; document.querySelectorAll('[data-back]').forEach(b => b.textContent = `back to ${low(AN.R.title)}`); DRAW[t]?.(); }; AN.on.rows = () => DRAW[open]?.();
+{ const now = Object.keys(DRAW).find(t => !$('tab-' + t).hidden); if (now) AN.on.tab(now); } // opened straight from a link
 }

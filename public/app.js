@@ -305,17 +305,21 @@ function fromLink(u) {
 }
 function find(t) {
   const [hit, hid] = known(t); if (hit) return go2(hit, hid); if (HOST.search) return searchFor(t.trim()); const q = encodeURIComponent(t.trim()); status('Pick a recipe, then paste it above.');
-  $('results').innerHTML = out2([['Just One Cookbook', 'https://www.justonecookbook.com/?s=' + q, 'japanese'], ['RecipeTin Eats', 'https://www.recipetineats.com/?s=' + q, 'a bit of everything'], ['Hot Thai Kitchen', 'https://hot-thai-kitchen.com/?s=' + q, 'thai'], ['the whole web', 'https://duckduckgo.com/?q=' + q + '+recipe', '']]);
+  $('results').innerHTML = sites(q);
 }
+const WHY = { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.', members: 'That recipe is for members of the site, so I haven’t copied it. If you’re a member, you can still use it here.', down: 'I couldn’t open that page.' };
+const asText = j => [j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...j.steps.map((x, i) => `${i + 1}. ${x}`)].filter(Boolean).join('\n');
+const sites = q => out2([['Just One Cookbook', 'https://www.justonecookbook.com/?s=' + q, 'japanese'], ['RecipeTin Eats', 'https://www.recipetineats.com/?s=' + q, 'a bit of everything'], ['Hot Thai Kitchen', 'https://hot-thai-kitchen.com/?s=' + q, 'thai'], ['the whole web', 'https://duckduckgo.com/?q=' + q + '+recipe', '']]);
+Object.assign(AN, { kind, asUrl, WHY, asText, known: t => known(t)[0], video: u => VIDEO.test(u.hostname), sites: t => sites(encodeURIComponent(t.trim())) });
 // links and search, where the page has a server to fetch for it
 let busy = 0;
 const askToPaste = (u, why) => { pending = { url: u.href, host: u.hostname.replace(/^www\./, '') }; $('q').value = ''; label(); status(`${why} Copy the ingredients and steps from ${pending.host}, paste them above, and I’ll keep the credit.`); $('results').innerHTML = out2([['open the page', u.href, '']]); };
 async function readLink(u) {
   const me = ++busy; $('results').innerHTML = ''; status(`Reading ${u.hostname.replace(/^www\./, '')}…`); $('go').disabled = true;
   const j = await HOST.read(u.href).catch(() => ({ error: 'down' })); $('go').disabled = false; if (me !== busy) return;
-  if (j.error) return askToPaste(u, { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.', members: 'That recipe is for members of the site, so I haven’t copied it. If you’re a member, you can still use it here.' }[j.error] || 'I couldn’t open that page.');
+  if (j.error) return askToPaste(u, WHY[j.error] || WHY.down);
   const was = pending; pending = { url: j.url || u.href, host: j.site || u.hostname.replace(/^www\./, '') };
-  if (fromText([j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...j.steps.map((x, i) => `${i + 1}. ${x}`)].filter(Boolean).join('\n')) === false) { pending = was; askToPaste(u, 'I couldn’t work out the steps on that page.'); }
+  if (fromText(asText(j)) === false) { pending = was; askToPaste(u, 'I couldn’t work out the steps on that page.'); }
 }
 async function searchFor(q) {
   const me = ++busy; $('results').innerHTML = ''; status('Searching…'); $('go').disabled = true;
