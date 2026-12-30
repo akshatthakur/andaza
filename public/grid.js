@@ -80,6 +80,7 @@ const RG = (() => {
     return null;
   }
   function amounts(it, k = 1, mode = 'both') {
+    if (mode === 'eye') { const e = typeof KT === 'undefined' ? null : KT.eye(it, k, { sys, derive, density }); return e || amounts(it, k, 'both'); }
     const list = (it.amounts || []).map(a => { const b = { ...a, q: a.q && a.q * k, q2: a.q2 && a.q2 * k, raw: k === 1 }; return k === 1 ? b : a.q ? nice(b) : b; });
     const cnt = list.find(a => sys(a.u) === 'n'), us = list.find(a => sys(a.u) === 'us'), me = list.find(a => sys(a.u) === 'me');
     const u2 = us || (me && derive(me, it.name)), m2 = me || (us && derive(us, it.name)), out = [];
@@ -166,6 +167,6 @@ const RG = (() => {
     'one two three four five six seven eight nine ten eleven twelve'.split(' ').forEach((w, i) => new RegExp('\\b' + w + '\\b', 'i').test(t) && seen.push(i + 1)); if (/\bhalf\b/i.test(t)) seen.push(.5); if (/\ban?\b/i.test(t)) seen.push(1);
     const ok = q => !q || seen.some(x => Math.abs(x - q) < .02 * Math.max(1, q)); return R.items.filter(i => i.amounts.some(a => !ok(a.q) || !ok(a.q2))).map(i => `${i.name}: ${i.amounts.map(a => fmtAmt({ ...a, raw: 1 })).join('; ')}`);
   }
-  return { amounts, heat, checks, normalise, layout, parseAmounts, fmtAmt, under, stepTint, unseen, unit, sys, nice, toNum, N };
+  return { amounts, density, heat, checks, normalise, layout, parseAmounts, fmtAmt, under, stepTint, unseen, unit, sys, nice, toNum, N };
 })();
 if (typeof module !== 'undefined') module.exports = RG;

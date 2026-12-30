@@ -2,6 +2,9 @@
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const PAGE = HOST.page; // this page's address, used by copy link
 const EX = RG_EXAMPLES.map(RG.normalise);
+// what the other tools need from this page; they live in tools.js
+const AN = { on: {}, esc, get R() { return R; }, get rows() { return rows; }, get avoid() { return avoid; }, set avoid(v) { avoid = v; keep(); syncSwaps(); }, get units() { return units; }, set units(v) { units = v; show(); }, get baked() { return SW.context(R, R.items[0]).methods.has('baking'); }, EX, chips: (...x) => chips(...x), src: x => src(x), cap: x => cap(x), tab: t => tab(t), load: (r, i) => load(r, i), run: q => { tab('grid', false); $('q').value = q; label(); run(); $('ask').scrollIntoView({ block: 'start' }); } };
+globalThis.AN = AN;
 let cook = null, avoid = [], R = EX[0], id = null, k = 1, units = 'both', edit = false, hist = [], db = null, dl = null, pending = null, rows = [];
 const copy = o => JSON.parse(JSON.stringify(o));
 const say = t => $('said').textContent = t || '', status = t => $('status').textContent = t || '';
@@ -56,7 +59,7 @@ function show() {
   ramp(R.title);
   const s = R.source; $('src').innerHTML = s.url ? `From <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name || new URL(s.url).hostname)}</a>` : esc(s.name);
   const y = R.yield; $('amt').textContent = y.q ? `${+(y.q * k).toFixed(1)} ${y.u || 'servings'}` : k === 1 ? 'full batch' : k === .5 ? 'half batch' : `${k} batches`;
-  $('less').disabled = y.q ? y.q * k <= 1 : k <= .5; $('scaled').hidden = k === 1;
+  $('less').disabled = y.q ? y.q * k <= 1 : k <= .5; $('scaled').hidden = k === 1; $('eyenote').hidden = units !== 'eye'; $('eyenote').textContent = 'Hands and mugs vary, so taste as you go.' + (AN.baked ? ' Flour, yeast and baking powder still need measuring.' : '');
   document.querySelectorAll('[data-u]').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === units));
   $('view').hidden = edit; $('editing').hidden = !edit; $('undo').disabled = !hist.length;
   $('save').hidden = $('link').hidden = !db; $('link').hidden ||= !PAGE; $('pdf').hidden = $('png').hidden = !dl;
@@ -66,7 +69,7 @@ function show() {
   if (cook != null) bar();
   draw(); keep();
 }
-const load = (r, i = null) => { R = copy(r); id = i; k = 1; edit = false; hist = []; cook = null; $('bar').hidden = true; tab('grid', false); say(''); try { history.replaceState(null, '', i ? '#r-' + i : '#'); } catch {} show(); };
+const load = (r, i = null) => { R = copy(r); id = i; k = 1; edit = false; hist = []; cook = null; $('bar').hidden = true; tab('grid', false); say(''); try { history.replaceState(null, '', i ? '#r-' + i : '#'); } catch {} show(); AN.on.load?.(R); };
 new ResizeObserver(() => draw()).observe($('wrap')); document.fonts?.ready.then(() => draw());
 
 /* view controls */
@@ -107,11 +110,12 @@ $('meta').onclick = () => open(`<h3>Title and prep</h3><label>Title<input id="e-
   ok: () => change(() => { R.title = $('e-n').value.trim(); const q = parseFloat($('e-q').value); R.yield = { q: q > 0 ? q : null, u: $('e-u').value.trim() }; R.before = $('e-b').value.split('\n').map(s => s.trim()).filter(Boolean); }) });
 
 /* tabs */
+const TABS = ['grid', 'swaps', 'pantry', 'timeline', 'eye', 'rescue'], HASH = new RegExp(`^#(${TABS.join('|')})$`);
 function tab(t, push = true) {
-  for (const n of ['grid', 'swaps']) { $('tab-' + n).hidden = n !== t; $('nav-' + n).setAttribute('aria-current', n === t ? 'page' : 'false'); }
-  if (push) { try { history.replaceState(null, '', '#' + t); } catch {} } if (t === 'swaps') stopCook(); hideTip(); if (t === 'grid') draw();
+  for (const n of TABS) { $('tab-' + n).hidden = n !== t; $('nav-' + n)?.setAttribute('aria-current', n === t ? 'page' : 'false'); }
+  if (push) { try { history.replaceState(null, '', '#' + t); } catch {} } if (t !== 'grid') stopCook(); hideTip(); if (t === 'grid') draw(); AN.on.tab?.(t);
 }
-$('nav-grid').onclick = () => tab('grid'); $('nav-swaps').onclick = () => tab('swaps');
+$('nav-grid').onclick = () => tab('grid'); for (const n of ['swaps', 'pantry', 'timeline']) $('nav-' + n).onclick = () => tab(n);
 
 /* amounts on hover: find ingredient names inside step text */
 const STOP = new Set('a an the of or and in for with to rest more little other any another now goes half fresh dried dry frozen boneless skinless skin-on large medium small whole cooked raw toasted roasted preserved plain full-fat light heavy thick low-sodium unsalted salted neutral vegetable cooking thai japanese chinese korean italian short-grain mild hot sweet ground white black red green yellow brown palm fish soy oyster sour baking chili powder paste sauce leaf flake fillet piece seed stalk sprig stem clove purpose all-purpose left bowl marinade optional pressed per person good spring bell lime-leaf spur long holy one two three four five inch'.split(' '));
@@ -356,7 +360,7 @@ function tidyShared(j) {
 const shared = () => HOST.open?.(location.hash).then(j => { j = tidyShared(j); { load(j); $('recipe').scrollIntoView(); } }).catch(() => status('That shared link looks incomplete.'));
 let wanted = (location.hash.match(/^#r-([a-z0-9]+)$/) || [])[1];
 const fromHash = () => { const r = wanted && rows.find(x => x.id === wanted); if (r) { wanted = null; load(r.recipe, r.id); } };
-addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) return shared(); if (/^#(grid|swaps)$/.test(location.hash)) return tab(location.hash.slice(1), false); const m = location.hash.match(/^#r-([a-z0-9]+)$/); if (m && m[1] !== id) { wanted = m[1]; fromHash(); } });
+addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) return shared(); if (HASH.test(location.hash)) return tab(location.hash.slice(1), false); const m = location.hash.match(/^#r-([a-z0-9]+)$/); if (m && m[1] !== id) { wanted = m[1]; fromHash(); } });
 
 $('ex').innerHTML = EX.map((x, i) => `<button type="button" data-x="${i}">${esc(x.title.toLowerCase())}</button>`).join(' ');
 $('ex').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { load(EX[b.dataset.x]); $('recipe').scrollIntoView({ block: 'start' }); } };
@@ -365,8 +369,8 @@ $('ex').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { load(E
 const boot = d => { if (good(d?.R)) { R = d.R; id = d.id || null; k = d.k || 1; units = d.units || 'both'; avoid = d.avoid || []; syncSwaps(); edit = !!d.edit; hist = d.hist || []; } if (d?.q) $('q').value = d.q; label(); show(); };
 let last = null; try { last = JSON.parse(localStorage.getItem('rg2')); } catch {}
 const hot = HOST.hot; hot?.snapshot?.(() => ({ avoid, R, id, k, units, edit, hist: hist.slice(-20), q: $('q').value }));
-boot(last); syncSwaps(); if (location.hash === '#swaps') tab('swaps', false); if (/^#s=/.test(location.hash)) shared(); hot?.ready?.(d => d?.R && boot(d));
+boot(last); syncSwaps(); { const h = location.hash.match(HASH); if (h && h[1] !== 'grid') queueMicrotask(() => tab(h[1], false)); } if (/^#s=/.test(location.hash)) shared(); hot?.ready?.(d => d?.R && boot(d));
 const use = HOST.use;
 use('downloads').then(d => { dl = d; show(); });
-use('db').then(d => { db = d; show(); listSaved(); d?.collection('recipes').onSnapshot(s => { rows = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => good(x.recipe)).sort((a, b) => b.at - a.at); listSaved(); fromHash(); }, () => { $('none').textContent = 'Saved recipes couldn’t load. Reload the page.'; }); });
+use('db').then(d => { db = d; show(); listSaved(); d?.collection('recipes').onSnapshot(s => { rows = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => good(x.recipe)).sort((a, b) => b.at - a.at); listSaved(); fromHash(); AN.on.rows?.(); }, () => { $('none').textContent = 'Saved recipes couldn’t load. Reload the page.'; }); });
 }
