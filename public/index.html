@@ -60,7 +60,7 @@ header{padding-top:20px!important}
 #grid :focus-visible{outline-offset:-4px;z-index:1}
 #grid.edit button{box-shadow:inset 0 0 0 1.5px var(--accent)}
 @media(max-width:600px){#grid{font-size:15px}#grid>*{padding:6px 7px}#wrap{margin-inline:-8px}}
-.note{margin-top:14px;max-width:70ch}#flags ul{margin:4px 0 0;padding-left:20px}
+.note{margin-top:14px;max-width:70ch}#flags ul,#rnotes ul{margin:4px 0 0;padding-left:20px}
 .sh{margin-top:26px}#full{list-style:none;margin:6px 0 0;padding:0;max-width:760px}#full li{display:grid;grid-template-columns:44px minmax(0,1fr);margin:0;border-top:1px solid var(--line);cursor:pointer;padding:9px 0}#full b{font-weight:700}#full button{align-self:start;min-height:28px;width:28px;border:1.5px solid var(--ink);border-radius:50%;font-size:14px;font-weight:500;line-height:1}#full li.cur button{background:var(--accent);border-color:var(--accent);color:var(--bg)}li{margin-bottom:8px}
 .amt{text-decoration:underline dotted var(--accent) 1.5px;text-underline-offset:4px;cursor:help}#tip{position:fixed;z-index:9;background:var(--ink);color:var(--bg);padding:6px 11px;border-radius:3px;font:500 15px/1.4 Roboto,sans-serif;max-width:min(320px,calc(100vw - 16px));white-space:pre-line;pointer-events:none;width:max-content}
 #bar{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:2px solid var(--ink);padding-block:12px calc(14px + env(safe-area-inset-bottom,0px))!important;max-height:52vh;overflow:auto}#b-t{font-size:21px;line-height:1.25}#b-t b{font-weight:700}#b-i{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:16px}#b-i li{margin:0}#b-i b{font-weight:700}#bar .row{justify-content:space-between}#bar .row:last-child{justify-content:flex-start;margin-top:8px}
@@ -76,7 +76,7 @@ header{padding-top:20px!important}
 <p class="note" id="eyenote" hidden></p>
 <p class="note" id="scaled" hidden>Times, temperatures and pan sizes are still for the original batch.</p>
 <div class="note" id="flags" hidden></div>
-<h3 class="sh">// steps</h3><ol id="full"></ol>
+<h3 class="sh">// steps</h3><ol id="full"></ol><div id="rnotes" class="note" hidden></div>
 </section>
 <style>
 #saved{margin-top:36px}#saved>*{max-width:760px}#saved h2{font-size:34px;font-weight:300;margin-bottom:8px}#list{list-style:none;padding:0;margin:0}
