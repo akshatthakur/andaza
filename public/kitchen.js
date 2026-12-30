@@ -145,7 +145,7 @@ const KT = (() => {
   const clock = (dinner, m) => { const t = ((dinner + m) % 1440 + 1440) % 1440, h = Math.floor(t / 60); return { t: `${h % 12 || 12}:${String(Math.round(t % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`, day: Math.floor((dinner + m) / 1440) }; };
 
   /* ---------- pantry ---------- */
-  const BASICS = ['salt', 'black pepper', 'cooking oil', 'water', 'sugar'], QUICK = ['eggs', 'rice', 'onion', 'garlic', 'ginger', 'tomatoes', 'potatoes', 'chicken', 'ground beef', 'tofu', 'lentils', 'chickpeas', 'pasta', 'noodles', 'soy sauce', 'coconut milk', 'yogurt', 'butter', 'flour', 'cheese', 'spinach', 'lemon', 'cumin', 'turmeric', 'garam masala'];
+  const BASICS = ['salt', 'black pepper', 'cooking oil', 'water', 'sugar'], QUICK = ['eggs', 'rice', 'onion', 'garlic', 'ginger', 'tomatoes', 'potatoes', 'chicken', 'ground beef', 'paneer', 'tofu', 'lentils', 'chickpeas', 'pasta', 'noodles', 'soy sauce', 'coconut milk', 'yogurt', 'butter', 'flour', 'cheese', 'spinach', 'lemon', 'cumin', 'turmeric', 'garam masala'];
   // Names people use for the same thing. First match wins, so specific ones come first.
   const SAME = [['cooking oil', /^(?!.*(sesame|chil[ie]|truffle|fish)).*\boil\b/], ['black pepper', /^(freshly )?(ground |cracked )?(black )?pepper$|black pepper|peppercorn/], ['salt', /^(?!.*(black|garlic|celery)).*\bsalt\b(?!ed)/], ['green onions', /(green|spring) onion|scallion/], ['onion', /\bonions?\b/], ['garlic', /\bgarlic\b(?! (chive|powder|sauce))/], ['ginger', /\bginger\b/],
     ['coconut milk', /coconut (milk|cream)/], ['tomato paste', /tomato (paste|pur[ée]e)/], ['tomatoes', /tomato|passata/], ['sweet potatoes', /sweet potato(?! noodle)|yam\b/], ['potatoes', /potato(?! starch)/], ['ground beef', /(ground|minced?) beef|beef mince/], ['ground pork', /(ground|minced?) pork|pork mince/], ['ground chicken', /(ground|minced?) (chicken|turkey)|chicken mince/], ['broth', /broth|stock|bouillon/], ['chicken', /chicken(?! powder)/], ['beef', /\bbeef|steak|scotch fillet|rib ?eye|brisket/], ['pork', /\bpork\b(?! rind)/], ['bacon', /bacon|pancetta|guanciale/], ['shrimp', /shrimp(?! paste)|prawn/], ['salmon', /salmon/], ['fish', /\bfish\b(?! sauce)|\bcod\b|tilapia|halibut|snapper|haddock/], ['tuna', /tuna/],
@@ -198,6 +198,8 @@ Dal tadka|in|40|lentils, onion, garlic, cumin, turmeric|tomatoes, ghee, chili po
 Chana masala|in|40|chickpeas, onion, tomatoes, ginger, garlic, cumin, garam masala|turmeric, ground coriander, amchur, cilantro
 Butter chicken|in|60|chicken, yogurt, tomatoes, cream, butter/ghee, garam masala|ginger, garlic, dried fenugreek leaves, chili powder
 Palak paneer|in|35|spinach, paneer, onion, garlic, ginger, cumin|cream, garam masala, chilies
+Matar paneer|in|35|paneer, peas, onion, tomatoes, ginger, garlic, cumin|garam masala, turmeric, ground coriander, cream
+Paneer butter masala|in|40|paneer, tomatoes, butter/ghee, cream, ginger, garlic, garam masala|cashews, chili powder, dried fenugreek leaves, onion
 Aloo gobi|in|35|potatoes, cauliflower, cumin, turmeric|onion, tomatoes, ginger, garam masala, cilantro
 Jeera rice|in|25|rice, cumin|ghee, bay leaf
 Rajma|in|60|kidney beans, onion, tomatoes, ginger, garlic, cumin|garam masala, chili powder, cilantro

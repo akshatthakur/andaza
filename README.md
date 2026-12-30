@@ -30,6 +30,29 @@ tell it what you're out of, what you're making and what else is in it. you get t
   comments. it covers a lot more ingredients, but there are no amounts and nobody has checked them.
   it's hidden when you ask to leave something out, because it knows nothing about allergies.
 
+## pantry
+
+tell it what's in your kitchen and it tells you what you can make, what you're one or two things
+short of, and when something you already have works as a swap. it knows about 70 dishes, most of them
+Asian, plus anything you've saved or opened. the dishes are only ingredient lists, and picking one
+searches for a proper recipe.
+
+## timeline
+
+pick a few recipes and when you want to eat, and it works backwards to one list of what to do when.
+it knows you only have two hands, how many burners there are, and that two dishes can't share an oven
+at 325°F and 425°F. if a recipe doesn't give a time it guesses and says so, and you can change it.
+
+## by eye
+
+the reason this is called andaza. switch any recipe from tablespoons to thumbs, fists and bottle caps.
+there are also ratios to remember, and what to look, listen or smell for when something's done.
+
+## rescue
+
+for when it's too salty, split, burnt or still raw in the middle. the fixes change with what you're
+cooking and what's already in it. it also tells you when to throw it out.
+
 ## how it works
 
 - **reading a page.** most recipe sites describe their recipes in a standard format for search
@@ -79,14 +102,17 @@ it level.
   recipes are for members. search gives you a link to look there instead.
 - the model learned from one large, mostly English-language set of recipes, so it covers Indian and
   other less represented cooking less well. some ingredients, like paneer, are missing.
-- the published list doesn't have curry leaves, sumac or black pepper yet.
+- where nobody has published a swap, I've added my own and marked it as mine. about 80 of the 392 are
+  like that, and a lot of those are herbs from Vietnam and Malaysia.
+- the by eye ratios, most of the rescue fixes and the timeline's guesses are kitchen sense, not from
+  a published list. safe temperatures are from FoodSafety.gov and the USDA.
 - the points and closeness ratings for published swaps are my own estimates.
 
 ## code
 
 ```
 public/      the site. parse.js reads recipes, grid.js lays them out, swaps.js has the
-             published swaps, model.js runs the model
+             published swaps, model.js runs the model, kitchen.js has the other four tools
 api/         two small functions, one to read a page and one to search
 training/    how the model was made
 docs/        how a recipe becomes a grid
