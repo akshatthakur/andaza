@@ -83,3 +83,8 @@ Miso tare:
 `), n = Object.fromEntries(r.ingredients.map(x => [x.id, x.name])), of = i => r.steps[i].uses.map(u => n[u] || u); assert.deepEqual(r.warn, []);
   assert.deepEqual(of(0), ['kelp', 'bonito flakes', 'water']); assert.deepEqual(of(1), ['chicken carcasses', 'chicken wings', 'onion, quartered', 'water']); assert.equal(of(2).length, 2); assert.deepEqual(of(3), ['miso paste', 'mirin', 'sake']);
 });
+test('titled steps, a slurry and a named marinade', () => {
+  const r = RP.parse('Tofu\nIngredients\n1 lb tofu\n1 tbsp oil\n1 cup stock\n2 tsp cornflour\n1/4 cup water\nInstructions\n1. Simmer the tofu – Heat the oil in a wok, add the stock and tofu and simmer for 10 minutes. There should still be plenty of sauce.\n2. Cornflour slurry – Mix the water and cornflour together. This will thicken the sauce.\n3. Thicken – Add the slurry and stir gently.'), last = r.steps.at(-1);
+  assert.deepEqual(r.warn, []); assert.equal(last.uses.length, 2); assert.ok(last.uses.every(u => r.steps.some(s => s.id === u)));
+  const b = RP.parse('Biryani\nIngredients\nMarinade:\n1/2 cup yoghurt\n2 tsp paprika\nMain:\n1 lb chicken thighs\nInstructions\n1. Mix Marinade in a large pot. Add chicken and coat well. Marinate 20 minutes.\n2. Cook for 30 minutes.'); assert.deepEqual(b.warn, []); assert.equal(b.steps[0].uses.length + (b.steps[1].uses.length === 1 ? 0 : 1), 3);
+});
