@@ -14,12 +14,12 @@ everything in the diagram is what the code gives you for that recipe.
 
 ## the steps
 
-**finding the parts** (text segmentation). headings, line shapes and opening words separate the
+**finding the parts** (text segmentation). headings, line shapes, opening words separate the
 ingredients from the method, and both from the notes, ratings and print buttons that come along
 when you copy a page.
 
 **reading the ingredient lines** (information extraction). "1 (14 oz) can coconut milk, shaken" has a
-count, a weight, a container, a name and a preparation. each line gets split into those.
+count, a weight, a container, a name, and a preparation. each line gets split into those.
 
 **building a word list** (lexicon). every ingredient is filed under all the ways the method might
 mention it, so "boneless chicken thighs" can be found as "chicken thighs", "thighs" or "chicken".
@@ -29,11 +29,11 @@ plurals are reduced to singular, and a few synonyms are added, like scallion and
 butter, then add the flour and whisk in the milk". it splits where a cooking verb starts a new
 order, and leaves "salt and pepper" alone because pepper isn't a verb there.
 
-**finding the verb and what it needs** (predicate-argument structure). the verb becomes the step.
-the ingredients are its arguments. times, temperatures and "until golden" are adjuncts, and become
+**finding the verb and what it needs** (predicate-argument structure). the verb becomes the step and
+ ingredients are its arguments. times, temperatures and "until golden" are adjuncts, and become
 the small print under the step.
 
-**working out what words point to** (reference resolution). this is most of the work.
+**working out what words point to** (reference resolution). this is the biggest effort in the process.
 
 | in the recipe | what it is | what it does |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ becomes a tree. the ingredients are the leaves and the finished dish is the root
 **drawing it.** the grid is that tree on its side. a step covers the rows of everything that went
 into it.
 
-## where it goes wrong
+## where it may go wrong
 
 - **things made on the side.** with two or three mixtures going at once, it can lose track of which
   one a sentence is about.
