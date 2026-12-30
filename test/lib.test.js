@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extract } from '../lib/extract.js';
 import { isPrivate, checkUrl, fetchPage } from '../lib/fetch-page.js';
-import { rank } from '../lib/search-sites.js';
+import { rank, ask, places, SITES } from '../lib/search-sites.js';
 import recipe from '../api/recipe.js';
 import * as f from './fixtures.js';
 
@@ -20,6 +20,12 @@ test('refuses private and odd addresses', async () => {
 test('puts the dish asked for above roundups', () => {
   const l = rank('butter chicken', [{ title: '25 Best Chicken Recipes', url: 'a', site: 's', at: 0 }, { title: 'Butter Chicken', url: 'b', site: 's', at: 3 }, { title: 'Lentil Soup', url: 'c', site: 's', at: 0 }, { title: 'Butter Chicken', url: 'b', site: 's', at: 4 }]);
   assert.equal(l[0].url, 'b'); assert.ok(!l.some(x => x.url === 'c')); assert.equal(l.filter(x => x.url === 'b').length, 1);
+});
+test('leaves members-only recipes alone', () => { assert.deepEqual(extract(f.members), { members: true }); });
+test('asks the right sites', () => {
+  assert.deepEqual(places('Phở bò'), ['vn']); assert.deepEqual(places('kimchi fried rice'), ['kr']); assert.deepEqual(places('banana bread'), []); assert.equal(ask('banana bread').length, SITES.length);
+  const l = ask('chana masala').map(x => x[0]); assert.ok(l.includes('Ministry of Curry') && l.includes('RecipeTin Eats') && !l.includes('Maangchi'));
+  const r = rank('laksa', [0, 1, 2, 3].map(i => ({ title: 'Laksa ' + i, url: 'https://a/' + i, site: 'A', at: i })).concat({ title: 'Laksa Substitutes', url: 'https://b/', site: 'B', at: 0 }, { title: 'Laksa', url: 'https://c/photo/laksa', site: 'C', at: 0 })); assert.equal(r.length, 2);
 });
 test('the function only answers its own pages', async () => {
   const call = async (url, headers = {}) => { let out; await recipe({ method: 'GET', url, headers }, { setHeader() {}, end(b) { out = { code: this.statusCode, ...JSON.parse(b) }; } }); return out; };

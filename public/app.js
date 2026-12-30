@@ -240,7 +240,7 @@ let wait; function findSwaps() { const c = swapCtx(), x = c.name.length < 3 ? nu
 $('swapf').onsubmit = e => e.preventDefault(); $('swapf').oninput = findSwaps;
 $('swapf').onclick = e => { const a = e.target.closest('[data-av]'), m = e.target.closest('[data-m]'); if (a) { avoid = avoid.includes(a.dataset.av) ? avoid.filter(x => x !== a.dataset.av) : [...avoid, a.dataset.av]; keep(); draw(); syncSwaps(); } if (m) { sm = sm.includes(m.dataset.m) ? sm.filter(x => x !== m.dataset.m) : [...sm, m.dataset.m]; syncSwaps(); } };
 $('s-ex').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [i, a, d, o] = b.dataset.v.split('|'); $('s-i').value = i; $('s-a').value = a; $('s-d').value = d; $('s-o').value = o; sm = []; syncSwaps(); };
-$('s-src').innerHTML = 'ratios from ' + ['csu', 'nms', 'nd', 'fn', 'ppg', 'skr', 'moc', 'chb', 'kab', 'kae', 'joc', 'htk', 'rtb', 'inq'].map(src).join(', ') + '. BC harvest months from ' + src('pyo') + '. fit scores, closeness and how easy things are to find are estimates.';
+$('s-src').innerHTML = 'ratios from ' + ['a24', 'csu', 'nms', 'nd', 'fn', 'ppg', 'skr', 'moc', 'chb', 'kab', 'kae', 'joc', 'htk', 'rtb', 'inq'].map(src).join(', ') + '. BC harvest months from ' + src('pyo') + '. fit scores, closeness and how easy things are to find are estimates.';
 
 /* export: the grid drawn on a canvas, then saved as PNG or wrapped in a one-page PDF */
 function picture() {
@@ -309,15 +309,16 @@ const askToPaste = (u, why) => { pending = { url: u.href, host: u.hostname.repla
 async function readLink(u) {
   const me = ++busy; $('results').innerHTML = ''; status(`Reading ${u.hostname.replace(/^www\./, '')}…`); $('go').disabled = true;
   const j = await HOST.read(u.href).catch(() => ({ error: 'down' })); $('go').disabled = false; if (me !== busy) return;
-  if (j.error) return askToPaste(u, { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.' }[j.error] || 'I couldn’t open that page.');
+  if (j.error) return askToPaste(u, { blocked: 'That site doesn’t let other pages read it.', norecipe: 'I couldn’t find a recipe on that page.', missing: 'That page doesn’t exist.', members: 'That recipe is for members of the site, so I haven’t copied it. If you’re a member, you can still use it here.' }[j.error] || 'I couldn’t open that page.');
   const was = pending; pending = { url: j.url || u.href, host: j.site || u.hostname.replace(/^www\./, '') };
   if (fromText([j.title, j.yield && `Serves ${j.yield}`, 'Ingredients', ...j.ingredients, 'Instructions', ...j.steps.map((x, i) => `${i + 1}. ${x}`)].filter(Boolean).join('\n')) === false) { pending = was; askToPaste(u, 'I couldn’t work out the steps on that page.'); }
 }
 async function searchFor(q) {
   const me = ++busy; $('results').innerHTML = ''; status('Searching…'); $('go').disabled = true;
   const l = await HOST.search(q).catch(() => null); $('go').disabled = false; if (me !== busy) return;
-  if (!l?.length) { status(l ? 'Nothing found. Try fewer words, or paste a recipe or a link.' : 'Search isn’t answering right now. Paste a recipe or a link instead.'); return; }
-  status(''); $('results').innerHTML = l.map(x => `<li><button type="button" data-r="${esc(x.url)}"><b>${esc(x.title)}</b>${esc(x.site)}</button></li>`).join('');
+  const atk = out2([["America's Test Kitchen", 'https://duckduckgo.com/?q=' + encodeURIComponent('site:americastestkitchen.com/recipes ' + q), 'look on their site']]);
+  if (!l?.length) { $('results').innerHTML = atk; status(l ? 'Nothing found. Try fewer words, or paste a recipe or a link.' : 'Search isn’t answering right now. Paste a recipe or a link instead.'); return; }
+  status(''); $('results').innerHTML = l.map(x => `<li><button type="button" data-r="${esc(x.url)}"><b>${esc(x.title)}</b>${esc(x.site)}</button></li>`).join('') + atk;
 }
 $('results').onclick = e => { const b = e.target.closest('[data-r]'); if (b) fromLink(new URL(b.dataset.r)); };
 $('q').oninput = label;

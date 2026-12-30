@@ -7,3 +7,4 @@ export const oneString = page(JSON.stringify({ '@type': 'Recipe', name: 'Piccata
 export const sloppy = page(`{"@type":"http://schema.org/Recipe","name":"Soup","recipeIngredient":["1 onion","2 cups stock",],"recipeInstructions":"Fry the onion.\nAdd the stock."}`);
 export const micro = '<h1 itemprop="name">Old soup</h1><ul><li itemprop="recipeIngredient">1 onion</li><li itemprop="recipeIngredient">2 cups <b>stock</b></li></ul><div itemprop="recipeInstructions"><p>Fry the onion.</p><p>Add the stock.</p></div>';
 export const none = page(JSON.stringify({ '@type': 'Article', name: 'Ten soups' }));
+export const members = page(JSON.stringify({ '@type': 'Recipe', name: 'Locked', isAccessibleForFree: 'False', recipeIngredient: ing, recipeInstructions: st }));
