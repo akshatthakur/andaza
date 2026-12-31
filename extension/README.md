@@ -20,17 +20,18 @@ the bookmark is `bookmark.js`, and the install page is `get.html`. both get buil
 1. go to `about:debugging#/runtime/this-firefox`.
 2. click **load temporary add-on** and pick `dist/andaza-firefox.zip`.
 
-it's gone when you restart Firefox, which is what the signing is for.
+it's gone when you restart Firefox.
 
-## getting it signed for Firefox
+## putting it on Mozilla's site
 
-1. sign in to [Mozilla's developer hub](https://addons.mozilla.org/developers/) and submit a new add-on.
-2. choose to distribute it yourself, not on their site, and upload `dist/andaza-firefox.zip`.
-3. save the signed file as `public/get/andaza.xpi`.
-4. run `npm run extension` again and push. the install page starts offering it, and Firefox updates
-   from there.
+it's submitted, and it'll be [here](https://addons.mozilla.org/firefox/addon/andaza/) once they've
+checked it. after that, set `LISTED` to `true` in `scripts/build-extension.mjs`, run
+`npm run extension` and push, so the install page links to it.
 
-for a new version, change the number in `manifest.json` and do it again.
+for a new version, change the number in `manifest.json`, build it, and upload
+`dist/andaza-firefox.zip` in the [developer hub](https://addons.mozilla.org/developers/). Firefox
+sends it out from there. Chrome, Edge and Brave don't update themselves, so people have to download
+the new zip.
 
 ## what it can see
 

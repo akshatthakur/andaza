@@ -64,7 +64,7 @@ page:
   use this one in Safari and Firefox.
 - **an extension** for Chrome, Edge and Brave that shows the grid right on the page, with a panel to
   cook from. it's not in the Chrome store because that costs money, so installing it takes a few more
-  clicks than it should. there's a Firefox version too, and it's waiting to be signed by Mozilla.
+  clicks than it should. there's a Firefox version too, and it's with Mozilla for review.
 
 the code is in [extension/](extension).
 
