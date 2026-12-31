@@ -1,6 +1,6 @@
 # Andaza
 
-**[open it](https://andaza.akshatthakur.com)** · **[add it to your browser](https://andaza.akshatthakur.com/get)**
+**[open it](https://andaza.akshatthakur.com)** · **[add extension](https://andaza.akshatthakur.com/get)**
 
 paste a recipe, give it a link or search for a dish, and turn the whole thing into a grid you
 can read at a glance. also get ideas on what to use when you've run out of something.
