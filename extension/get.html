@@ -9,6 +9,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--soft:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#dcdcdc,#383838);--accent:light-dark(#c2301c,#f0735c);--mono:"Roboto Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}body{margin:0 auto;max-width:1082px;padding:20px 16px 48px;background:var(--bg);color:var(--ink);font:300 17px/1.55 Roboto,system-ui,sans-serif}
 h1,h2,p,ol{margin:0}h1{font-size:clamp(34px,7vw,52px);font-weight:300;line-height:1.08;letter-spacing:-.015em;margin:clamp(30px,6vw,64px) 0 10px}h2{font-size:30px;font-weight:700;line-height:1.1;margin-bottom:6px}
+h3{font-size:19px;font-weight:500;margin:24px 0 0}h3+ol{margin-top:8px}
 a{color:inherit;text-decoration-color:var(--line);text-underline-offset:4px}a:hover{color:var(--accent)}.home{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:21px;text-decoration:none}.home img{width:36px}
 section{border-top:1px solid var(--line);margin-top:44px;padding-top:26px}ol{padding:0;list-style:none;counter-reset:n;max-width:640px;margin-top:14px}ol li{counter-increment:n;padding:12px 0 12px 34px;border-top:1px solid var(--line);position:relative}ol li::before{content:counter(n);position:absolute;left:0;font:400 14px/1.9 var(--mono);color:var(--soft)}
 .go,button{display:inline-block;font:500 16px/1.3 Roboto,system-ui,sans-serif;padding:12px 18px;border-radius:3px;border:0;background:var(--ink);color:var(--bg);text-decoration:none;cursor:pointer}.go:hover{background:var(--accent);color:var(--bg)}#mark{cursor:grab;margin:8px 0 4px;background:var(--accent)}
@@ -20,17 +21,22 @@ code,kbd{font:400 15px var(--mono)}.soft{color:var(--soft);max-width:640px}ol+.s
 <a class="home" href="/"><img src="/icon.svg" alt="">Andaza</a>
 <main><h1>cook with andaz(a).</h1>
 <p class="soft">Open a recipe, click once, and see the whole thing at a glance. There are two ways to do it. Both are free, and both need a computer.</p>
-<section><h2>the button</h2><p class="soft">A bookmark that sends the recipe you’re looking at to Andaza. There’s nothing to install.</p>
+<section><h2>the button</h2><p class="soft">A bookmark that sends the recipe you’re looking at to Andaza. There’s nothing to install, and it isn’t tied to one browser. If you use Safari, this is the one for you.</p>
 <ol><li>Show your bookmarks bar with <kbd>Ctrl Shift B</kbd>, or <kbd>⌘ Shift B</kbd> on a Mac.</li>
 <li>Drag this onto it.<br><a class="go" id="mark" href="{{bookmark}}">andaza</a><p id="said" role="status"></p></li>
 <li>Open a recipe and click it.</li></ol></section>
-<section class="two"><div><h2>the extension</h2><p class="soft">Shows the grid without leaving the page, and has a side panel to cook from. For Chrome, Edge and Brave.</p>
+<section class="two"><div><h2>the extension</h2><p class="soft">Shows the grid without leaving the page, and has a side panel to cook from.</p>
+<h3>Chrome, Edge, Brave</h3>
 <ol><li><a class="go" href="/get/andaza.zip" download>download andaza.zip</a><br>Unzip it and keep the folder somewhere safe. Your browser runs it from there.</li>
 <li>Go to <code>chrome://extensions</code><button id="copy">copy</button><br>Links can’t open that page, so paste it into the address bar.</li>
 <li>Turn on developer mode.</li><li>Click <b>load unpacked</b> and pick the folder you unzipped.</li>
 <li>Click the puzzle piece beside the address bar and pin Andaza.</li></ol>
-<p class="soft">It says developer mode because this isn’t in the Chrome store, which charges to list things. That also means it can’t update itself, so come back here for a newer version. It’s version {{version}} now, and <a href="https://github.com/akshatthakur/andaza/tree/main/extension">the code is here</a>.</p>
-<p class="soft" style="margin-top:12px">It only looks at a page when you click it, and the recipe is read on your computer.</p></div>
+<p class="soft"><b>Why developer mode?</b> Because it isn’t in the Chrome store, which charges to list things. That also means it can’t update itself, so come back here for a newer version. It’s version {{version}} now, and <a href="https://github.com/akshatthakur/andaza/tree/main/extension">the code is here</a>.</p>
+<h3>Firefox</h3>
+{{firefox}}
+<h3>Safari</h3>
+<p class="soft">Apple charges for this one too, so use the button.</p>
+<p class="soft" style="margin-top:26px">It only looks at a page when you click it, and the recipe is read on your computer.</p></div>
 <img src="/get/popup.png" width="1360" height="1170" alt="Dal tadka as a grid, open over a recipe page"></section></main>
 <footer>created by <a href="https://www.akshatthakur.com/">Akshat Thakur</a></footer>
 <script src="/get/get.js"></script></body></html>

@@ -1,5 +1,7 @@
 # Andaza
 
+**[open it](https://andaza.akshatthakur.com)** · **[add it to your browser](https://andaza.akshatthakur.com/get)**
+
 paste a recipe, give it a link or search for a dish, and turn the whole thing into a grid you
 can read at a glance. also get ideas on what to use when you've run out of something.
 
@@ -55,10 +57,16 @@ cooking and what's already in it. it also tells you when to throw it out.
 
 ## in your browser
 
-[get it here](https://andaza.akshatthakur.com/get). there's a bookmark that sends the recipe you're
-looking at to andaza, and an extension for Chrome, Edge and Brave that shows the grid right on the
-page. it's not in the Chrome store because that costs money, so installing it takes a few more clicks
-than it should.
+[get it here](https://andaza.akshatthakur.com/get). there are two ways to use andaza from a recipe
+page:
+
+- **a bookmark** that sends the recipe you're looking at to andaza. it isn't tied to one browser, so
+  use this one in Safari and Firefox.
+- **an extension** for Chrome, Edge and Brave that shows the grid right on the page, with a panel to
+  cook from. it's not in the Chrome store because that costs money, so installing it takes a few more
+  clicks than it should. there's a Firefox version too, and it's waiting to be signed by Mozilla.
+
+the code is in [extension/](extension).
 
 ## how it works
 
@@ -125,9 +133,11 @@ never seen before (11.5% in the top 10, up from 8.4%). it's still bad at those.
 ```
 public/      the site. parse.js reads recipes, grid.js lays them out, swaps.js has the
              published swaps, model.js runs the model, kitchen.js has the other four tools
+extension/   the browser extension, the bookmark and the page to get them
 api/         two small functions, one to read a page and one to search
 training/    how the model was made
 docs/        how a recipe becomes a grid
+scripts/     builds the extension
 test/        checks for the page reader, including that it can't be sent anywhere private
 ```
 

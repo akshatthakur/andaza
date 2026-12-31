@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Andaza",
   "short_name": "Andaza",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Turns the recipe on the page you're looking at into a grid you can read at a glance.",
   "homepage_url": "https://andaza.akshatthakur.com",
   "minimum_chrome_version": "123",

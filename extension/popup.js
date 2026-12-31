@@ -63,7 +63,8 @@ async function lost(s) {
 /* the buttons */
 $('less').onclick = () => { k = bump(R, k, -1); show(); }; $('more').onclick = () => { k = bump(R, k, 1); show(); };
 $('pick').onclick = e => { const p = e.target.closest('[data-p]')?.dataset.p; if (p) { src = { ...src, pick: p }; R = make(src); show(); } };
-$('cook').onclick = () => { const go = chrome.sidePanel?.open ? chrome.sidePanel.open({ windowId: tab.windowId }) : Promise.reject(); go.then(() => window.close(), () => leave(payload('cook'))); };
+$('cook').onclick = () => { // Chrome has a side panel, Firefox has a sidebar, and anything else cooks on the site
+  const go = chrome.sidePanel?.open ? chrome.sidePanel.open({ windowId: tab.windowId }) : globalThis.browser?.sidebarAction?.open ? browser.sidebarAction.open() : Promise.reject(); go.then(() => window.close(), () => leave(payload('cook'))); };
 $('save').onclick = () => leave(payload('save')); $('dinner').onclick = () => leave(payload('timeline')); $('full').onclick = () => leave(payload());
 $('copy').onclick = async () => { await copyList(R, k); $('copy').textContent = 'copied'; setTimeout(() => $('copy').textContent = 'copy the list', 1500); };
 
