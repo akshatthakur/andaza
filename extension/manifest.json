@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Andaza: get the grid",
+  "short_name": "Andaza",
+  "version": "1.0.0",
+  "description": "Turns the recipe on the page you're looking at into a grid you can read at a glance.",
+  "homepage_url": "https://andaza.akshatthakur.com",
+  "minimum_chrome_version": "123",
+  "icons": { "32": "icon-32.png", "128": "icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "get the grid" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+A" } } },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"]
+}

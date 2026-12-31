@@ -45,6 +45,7 @@ function chart(p, L) { // the last two and a half hours at most; anything earlie
 let job = 0, credit = null;
 const told = m => $('t-s').textContent = m || '', listed = h => $('t-l2').innerHTML = h || '';
 function join(R) { remember(R); T.pick = [...(T.pick || []).filter(t => t !== R.title), R.title].slice(-5); delete T.over[R.title]; $('t-q').value = ''; credit = null; told(`Added ${R.title}.`); listed(); timeline(); }
+AN.join = join;
 function fromText(t, src) { let j = null; try { j = RP.parse(t); } catch {} const R = j && RG.normalise(j); if (!R) return false; if (src) R.source = src; R.auto = true; R.warn = j.warn; join(R); return true; }
 async function fromLink(u) {
   const hit = AN.known(u.href); if (hit) return join(hit); if (AN.video(u)) return told('Videos aren’t supported. If the recipe is in the caption, paste that text here.');

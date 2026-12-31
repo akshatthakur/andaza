@@ -3,5 +3,6 @@
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
-  "scripts": { "test": "node --test" }
+  "scripts": { "test": "node --test",
+    "extension": "node scripts/build-extension.mjs" }
 }

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Andaza</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{width:680px;padding:18px 20px 0}body.small{width:380px;padding-bottom:18px}
+#top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+#serves{display:flex;align-items:center;flex:none}#serves button{width:44px;font-size:24px;font-weight:300;text-align:center}#serves output{font-weight:500;min-width:80px;text-align:center}
+#pick{display:flex;flex-wrap:wrap;gap:0 18px}#pick button{color:var(--soft);border-block:2px solid transparent}#pick [aria-pressed=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+#grid{display:grid;gap:1.5px;margin-top:10px;padding:1.5px;background:var(--line);font-size:16px;line-height:1.25}
+#grid>div{padding:7px 8px;display:flex;align-items:center;overflow-wrap:break-word;min-height:36px}
+.pre{grid-column:1/-1;background:var(--bg);color:var(--soft)}.item{background:var(--bg)}.item span{display:block}.gap{background:var(--gap)}
+.step{font-stretch:75%;justify-content:center;text-align:center;line-height:1.15}.step small{font-size:14px;font-weight:400;display:block;margin-top:2px}.step i{font-style:normal;font-weight:400;font-size:14px}
+.step.v{padding:4px 0!important;flex-direction:column;gap:4px}.step.v span{writing-mode:vertical-rl;text-align:left}.step.v small{display:inline;margin:0}
+#warn{margin-top:10px;font-size:15px;color:var(--soft)}
+#acts{position:sticky;bottom:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:8px;border-top:1px solid var(--line)}
+#acts div{display:flex;gap:20px}#acts div button{font:400 14px var(--mono);color:var(--accent);min-height:50px}#acts div button:hover{text-decoration:underline;text-underline-offset:4px}#acts>button{font-weight:500;min-height:50px}
+#other h1{font-size:24px;font-weight:700;margin-bottom:6px}#other p{color:var(--soft);margin-bottom:12px}#other .mono{margin:18px 0 4px}#other .row{display:flex;gap:18px;align-items:center}
+</style></head><body>
+<main id="recipe" hidden><div id="top"><h1 id="title"></h1><div id="serves"><button id="less" aria-label="fewer servings">−</button><output id="amt"></output><button id="more" aria-label="more servings">+</button></div></div>
+<div id="pick" hidden></div><div id="grid"></div><p id="warn" hidden></p>
+<div id="acts"><div><button id="cook">cook</button><button id="save">save</button><button id="dinner">add to a dinner</button><button id="copy">copy the list</button></div><button id="full" class="link">open full Andaza</button></div></main>
+<main id="other" hidden></main>
+<script src="grid.js"></script><script src="parse.js"></script><script type="module" src="popup.js"></script>
+</body></html>

@@ -315,7 +315,7 @@ const sites = q => out2([['Just One Cookbook', 'https://www.justonecookbook.com/
 Object.assign(AN, { kind, asUrl, WHY, asText, known: t => known(t)[0], video: u => VIDEO.test(u.hostname), sites: t => sites(encodeURIComponent(t.trim())) });
 // links and search, where the page has a server to fetch for it
 let busy = 0;
-const askToPaste = (u, why) => { pending = { url: u.href, host: u.hostname.replace(/^www\./, '') }; $('q').value = ''; label(); status(`${why} Copy the ingredients and steps from ${pending.host}, paste them above, and I’ll keep the credit.`); $('results').innerHTML = out2([['open the page', u.href, '']]); };
+const askToPaste = (u, why) => { pending = { url: u.href, host: u.hostname.replace(/^www\./, '') }; $('q').value = ''; label(); status(`${why} Copy the ingredients and steps from ${pending.host}, paste them above, and I’ll keep the credit.`); $('results').innerHTML = out2([['open the page', u.href, ''], ...(HOST.get && why !== WHY.members ? [['add Andaza to your browser', HOST.get, 'it reads the page you have open']] : [])]); };
 async function readLink(u) {
   const me = ++busy; $('results').innerHTML = ''; status(`Reading ${u.hostname.replace(/^www\./, '')}…`); $('go').disabled = true;
   const j = await HOST.read(u.href).catch(() => ({ error: 'down' })); $('go').disabled = false; if (me !== busy) return;
@@ -364,9 +364,20 @@ function tidyShared(j) {
     steps: j.steps.map(x => ({ id: x.id, do: str(x.do, 80), detail: str(x.detail, 300), full: str(x.full, 2000), into: x.into ?? null })) };
 }
 const shared = () => HOST.open?.(location.hash).then(j => { j = tidyShared(j); { load(j); $('recipe').scrollIntoView(); } }).catch(() => status('That shared link looks incomplete.'));
+// A recipe sent over from the browser extension or the bookmark button
+async function handed() {
+  let h; try { h = await HOST.take(location.hash); } catch { return status('That recipe didn’t come through in one piece. Try again, or paste it here.'); }
+  try { history.replaceState(null, '', location.pathname); } catch {} tab('grid', false);
+  if (h.dish) { $('q').value = h.dish; label(); return run(); }
+  const u = h.url ? new URL(h.url) : null, host = u ? h.name || u.hostname.replace(/^www\./, '') : '';
+  if (h.members && u) return askToPaste(u, WHY.members); if (!h.text) return u ? fromLink(u) : status('There was no recipe in that.');
+  pending = u ? { url: u.href, host } : null; if (fromText(h.text, h.pick) === false) { pending = null; return u ? askToPaste(u, 'I couldn’t work out the steps on that page.') : null; }
+  if (h.k !== 1) { k = h.k; show(); } if (h.act === 'cook') go(0); if (h.act === 'swaps') tab('swaps', false);
+  if (h.act === 'timeline') { const all = [R]; for (const t of h.more) { let j = null; try { j = RP.parse(t); } catch {} const r = j && RG.normalise(j); if (r) { if (u) r.source = { name: host, url: u.href }; r.auto = true; r.warn = j.warn; all.push(r); } } tab('timeline', false); all.forEach(r => AN.join(copy(r))); } if (h.act === 'save') { for (let i = 0; !db && i < 40; i++) await new Promise(r => setTimeout(r, 50)); if (db) save(); }
+}
 let wanted = (location.hash.match(/^#r-([a-z0-9]+)$/) || [])[1];
 const fromHash = () => { const r = wanted && rows.find(x => x.id === wanted); if (r) { wanted = null; load(r.recipe, r.id); } };
-addEventListener('hashchange', () => { if (/^#s=/.test(location.hash)) return shared(); if (HASH.test(location.hash)) return tab(location.hash.slice(1), false); const m = location.hash.match(/^#r-([a-z0-9]+)$/); if (m && m[1] !== id) { wanted = m[1]; fromHash(); } });
+addEventListener('hashchange', () => { if (/^#p=/.test(location.hash) && HOST.take) return handed(); if (/^#s=/.test(location.hash)) return shared(); if (HASH.test(location.hash)) return tab(location.hash.slice(1), false); const m = location.hash.match(/^#r-([a-z0-9]+)$/); if (m && m[1] !== id) { wanted = m[1]; fromHash(); } });
 
 $('ex').innerHTML = EX.map((x, i) => `<button type="button" data-x="${i}">${esc(x.title.toLowerCase())}</button>`).join(' ');
 $('ex').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { load(EX[b.dataset.x]); $('recipe').scrollIntoView({ block: 'start' }); } };
@@ -375,7 +386,7 @@ $('ex').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { load(E
 const boot = d => { if (good(d?.R)) { R = d.R; id = d.id || null; k = d.k || 1; units = d.units || 'both'; avoid = d.avoid || []; syncSwaps(); edit = !!d.edit; hist = d.hist || []; } if (d?.q) $('q').value = d.q; label(); show(); };
 let last = null; try { last = JSON.parse(localStorage.getItem('rg2')); } catch {}
 const hot = HOST.hot; hot?.snapshot?.(() => ({ avoid, R, id, k, units, edit, hist: hist.slice(-20), q: $('q').value }));
-boot(last); syncSwaps(); { const h = location.hash.match(HASH); if (h && h[1] !== 'grid') queueMicrotask(() => tab(h[1], false)); } if (/^#s=/.test(location.hash)) shared(); hot?.ready?.(d => d?.R && boot(d));
+boot(last); syncSwaps(); { const h = location.hash.match(HASH); if (h && h[1] !== 'grid') queueMicrotask(() => tab(h[1], false)); } if (/^#s=/.test(location.hash)) shared(); if (/^#p=/.test(location.hash) && HOST.take) setTimeout(handed); hot?.ready?.(d => d?.R && boot(d));
 const use = HOST.use;
 use('downloads').then(d => { dl = d; show(); });
 use('db').then(d => { db = d; show(); listSaved(); d?.collection('recipes').onSnapshot(s => { rows = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => good(x.recipe)).sort((a, b) => b.at - a.at); listSaved(); fromHash(); AN.on.rows?.(); }, () => { $('none').textContent = 'Saved recipes couldn’t load. Reload the page.'; }); });
