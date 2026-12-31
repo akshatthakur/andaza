@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Andaza: get the grid",
   "short_name": "Andaza",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turns the recipe on the page you're looking at into a grid you can read at a glance.",
   "homepage_url": "https://andaza.akshatthakur.com",
   "minimum_chrome_version": "123",
