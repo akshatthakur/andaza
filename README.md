@@ -53,6 +53,13 @@ there are also ratios to remember, and what to look, listen or smell for when so
 for when it's too salty, split, burnt or still raw in the middle. the fixes change with what you're
 cooking and what's already in it. it also tells you when to throw it out.
 
+## in your browser
+
+[get it here](https://andaza.akshatthakur.com/get). there's a bookmark that sends the recipe you're
+looking at to andaza, and an extension for Chrome, Edge and Brave that shows the grid right on the
+page. it's not in the Chrome store because that costs money, so installing it takes a few more clicks
+than it should.
+
 ## how it works
 
 - **reading a page.** most recipe sites describe their recipes in a standard format for search
